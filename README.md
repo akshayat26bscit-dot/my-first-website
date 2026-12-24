@@ -1,8 +1,9 @@
 # Connecta – Local Community
 
-**Coimbatore → Senjerimalai · Tamil Nadu 641665**
+## App Name
 
-Connecta is a mobile-friendly residential community management application built for **Senjerimalai, Coimbatore**, enabling residents, apartment owners/coordinators, and administrators to manage directory records, apartments, rentals, verified service calling, issue reporting, complaint tracking, announcements, and emergency help across devices.
+**Connecta – Local Community**  
+Residential Community Management Application for **Coimbatore → Senjerimalai, Tamil Nadu 641665**.
 
 ---
 
@@ -17,7 +18,7 @@ Connecta is a mobile-friendly residential community management application built
 
 ---
 
-## Features (Prompts 1–25)
+## Features
 
 | Module | Summary |
 |---|---|
@@ -40,7 +41,7 @@ Connecta is a mobile-friendly residential community management application built
 
 ---
 
-## Target Users
+## End Users
 
 - **Residents (Apartment Owners & Rental Families)** — view permitted directory details, rate & call verified service providers, submit/track complaints, read announcements, and dial emergency help.
 - **Apartment Owners / Coordinators** — all resident capabilities plus reviewing complaints, assigning suitable service providers, and updating resolution status.
@@ -53,11 +54,11 @@ Connecta is a mobile-friendly residential community management application built
 - **Frontend**: HTML5, CSS3 (design tokens, Grid/Flexbox, responsive gradients), Vanilla JavaScript (zero build step, works offline via `localStorage` and syncs online via REST API).
 - **Backend & Shared Database**: Python 3.13 standard library (`ThreadingHTTPServer`, `sqlite3`, `hashlib.pbkdf2_hmac`, `hmac.compare_digest`, `secrets`) — zero external `pip` dependencies.
 - **Android Packaging**: Native Android WebView project (`android/`, `compileSdk 34`, `minSdk 24`, Gradle `8.2.1`, OpenJDK `17`).
-- **Verification**: Python static auditor + Node.js runtime test suite (32/32 tests) + Python HTTP/SQLite backend integration test suite.
+- **Verification**: Python static auditor + Node.js runtime test suite (32/32 tests) + Python HTTP/SQLite backend integration test suite (9/9 tests).
 
 ---
 
-## Architecture
+## Technical Flow
 
 ```mermaid
 flowchart LR
@@ -72,7 +73,7 @@ flowchart LR
     AUTH["PBKDF2-SHA-256 + Sessions"]
   end
 
-  DB[("SQLite DB (server/connecta.db)\nusers · sessions · app_state · audit_log")]
+  DB[("SQLite DB\nusers · sessions · app_state · audit_log")]
 
   W --> S
   W --> API
@@ -83,13 +84,12 @@ flowchart LR
   API --> DB
 ```
 
-### Technical Workflow
-
-1. **First Load**: The browser/app probes `GET /api/health`. If the shared SQLite server is running, it switches to live cross-device mode (`Shared SQLite DB (Synced)`); otherwise it operates seamlessly offline using `localStorage`.
-2. **Authentication**: Users sign in or register against `/api/auth/*` (fixed `Coimbatore → Senjerimalai`). Passwords are salted and hashed with PBKDF2-HMAC-SHA-256 (`120,000` iterations on server). Expiring bearer tokens are stored hashed in SQLite.
-3. **Role-Enforced Sync**: `GET /api/state` strips private resident phone fields for non-admins. `PUT /api/state` enforces role boundaries (`admin` manages all collections, `coordinator` manages issues/notifications/reviews, `resident` submits own issues and marks own notifications read).
-4. **Verified Calling**: Both frontend (`UI.isVerifiedProvider`) and backend (`sanitize_providers`) refuse to mark blank or `00000` placeholder numbers as verified.
-5. **Complaint Lifecycle**: `Submitted → Under Review → Provider Assigned → In Progress → Resolved` with unique `CMP-YYYY-XXXX` IDs and automatic notifications.
+1. **First Load & Onboarding**: Displays the 6-step welcome tutorial on first open (`Skip` / `Get Started`). Probes `GET /api/health` to connect to the shared SQLite backend when available, or operates offline via `localStorage`.
+2. **Authentication & Fixed Location**: Users sign in or register against `/api/auth/*` with location permanently locked to **Coimbatore → Senjerimalai**. Passwords use salted PBKDF2-HMAC-SHA-256 (`120,000` iterations on server), expiring hashed bearer sessions, and 5-attempt lockout. Self-registration assigns the `Resident` role.
+3. **Role-Enforced Directory & Privacy Sync**: `GET /api/state` strips private resident phone fields for non-admins. `PUT /api/state` enforces role permissions (`admin` manages all records, `coordinator` manages issues/notifications/reviews, `resident` submits own issues and marks own notifications read).
+4. **Verified Provider Calling & Ratings**: Both frontend (`UI.isVerifiedProvider`) and backend (`sanitize_providers`) prevent blank or `00000` placeholder numbers from being verified. Sample ratings remain tagged **Demo Data** until real residents submit reviews.
+5. **Issue & Complaint Lifecycle**: Resident submits issue (optional photo upload `≤ 2 MB`) → unique `CMP-YYYY-XXXX` ID generated → Coordinator/Admin notified → Provider assigned & status updated across `Submitted → Under Review → Provider Assigned → In Progress → Resolved` → Resident notified on every status change.
+6. **Announcements & Emergency Help**: Administrators publish and pin community notices (broadcast notifications to all users). Emergency Help provides direct one-tap access to `112`, `108`, `101`, and `100`.
 
 ---
 
