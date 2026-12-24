@@ -91,8 +91,7 @@
       '<h1 class="hero-title">' + esc(community.name) + '</h1>' +
       '<p class="hero-desc">Maintain, organize, update, and quickly retrieve household records, local neighborhood services, and essential civic contacts for Senjerimalai residents.</p>' +
       '<div class="hero-actions">' +
-      (canAdmin() ? '<button type="button" class="btn btn-accent" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' : '') +
-      '<button type="button" class="btn btn-secondary" data-action="nav" data-view="apartments">' + UI.icon('building') + ' Apartments (30 Flats)</button>' +
+      '<button type="button" class="btn btn-accent" data-action="nav" data-view="apartments">' + UI.icon('building') + ' Apartments (30 Flats)</button>' +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="rentals">' + UI.icon('key') + ' Rental Building (6)</button>' +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="residents">' + UI.icon('users') + ' Browse Directory</button>' +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="emergency">' + UI.icon('shield') + ' Emergency Numbers</button>' +
@@ -307,9 +306,8 @@
         '<h3 class="empty-title">No matching residents found</h3>' +
         '<p class="empty-desc">Try adjusting your search or filter criteria, or add a new household record to the directory.</p>' +
         (hasFilters
-          ? '<button type="button" class="btn btn-secondary" data-action="reset-resident-filters">Clear Filters</button> '
+          ? '<button type="button" class="btn btn-secondary" data-action="reset-resident-filters">Clear Filters</button>'
           : '') +
-        (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' : '') +
         '</div>';
     } else if (viewMode === 'table') {
       var rowsHtml = list.map(function (r) {
@@ -365,7 +363,7 @@
       '</div>' +
       '<div class="page-actions">' +
       (canAdmin() ? '<button type="button" class="btn btn-secondary" data-action="export-csv">' + UI.icon('download') + ' Export CSV</button>' : '') +
-      (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' : '') +
+      (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="nav" data-view="manage">' + UI.icon('settings') + ' Admin Panel</button>' : '') +
       '</div>' +
       '</div>' +
 
@@ -738,7 +736,21 @@
     }
 
     var adminToolsHtml = admin
-      ? '<div class="manage-grid">' +
+      ? '<section class="panel" style="margin-bottom:var(--space-4);">' +
+        '<div class="panel-header"><h2 class="panel-title">Admin Management Console</h2><span class="badge badge-primary">Admin Only</span></div>' +
+        '<div class="panel-body">' +
+        '<p style="margin:0;color:var(--text-secondary);font-size:var(--text-sm);">Only authorized Administrators can add, edit, or delete apartment, rental, resident, and service-provider records.</p>' +
+        '<div class="manage-actions">' +
+        '<button type="button" class="btn btn-primary" data-action="new-resident">' + UI.icon('plus') + ' Add Resident Record</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="nav" data-view="apartments">' + UI.icon('building') + ' Manage Apartments (30)</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="nav" data-view="rentals">' + UI.icon('key') + ' Manage Rentals (6)</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="new-service">' + UI.icon('wrench') + ' Add Service Provider</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="new-emergency">' + UI.icon('shield') + ' Add Civic Contact</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="new-street">' + UI.icon('map') + ' Add Street</button>' +
+        '</div>' +
+        '</div>' +
+        '</section>' +
+        '<div class="manage-grid">' +
         '<section class="panel">' +
         '<div class="panel-header"><h2 class="panel-title">Export &amp; Backup</h2></div>' +
         '<div class="panel-body">' +
@@ -868,6 +880,10 @@
 
   /* ======================== MODALS & FORMS ======================== */
   function openQuickAddChooser() {
+    if (!canAdmin()) {
+      UI.showToast('Administrator permission required to add records.', 'error');
+      return;
+    }
     var html =
       '<div class="chooser-grid">' +
       '<button type="button" class="chooser-card" data-choice="resident">' +
@@ -991,6 +1007,10 @@
   }
 
   function openResidentForm(existing, defaultStreet) {
+    if (!canAdmin()) {
+      UI.showToast('Administrator permission required to manage resident records.', 'error');
+      return;
+    }
     var r = existing || {
       name: '', doorNo: '', street: defaultStreet || (Store.getStreetNames()[0] || 'Temple Road'),
       householdType: 'Owner', status: 'Active', role: 'Resident',
@@ -1112,6 +1132,10 @@
   }
 
   function openServiceForm(existing) {
+    if (!canAdmin()) {
+      UI.showToast('Administrator permission required to manage service providers.', 'error');
+      return;
+    }
     var s = existing || {
       name: '', contactPerson: '', category: 'Electrician',
       phone: '', street: Store.getStreetNames()[0] || 'Sulur Main Road',
@@ -1179,6 +1203,10 @@
   }
 
   function openEmergencyForm(existing) {
+    if (!canAdmin()) {
+      UI.showToast('Administrator permission required to manage civic contacts.', 'error');
+      return;
+    }
     var e = existing || {
       name: '', category: 'Civic', number: '', priority: 'Normal',
       availability: '24×7', address: '', notes: ''
@@ -1242,6 +1270,10 @@
   }
 
   function openStreetForm(existing) {
+    if (!canAdmin()) {
+      UI.showToast('Administrator permission required to manage streets.', 'error');
+      return;
+    }
     var s = existing || { name: '', code: '', zone: '', description: '' };
     var html =
       '<form id="street-form" novalidate>' +
@@ -1298,6 +1330,10 @@
   }
 
   function confirmDeleteResident(r) {
+    if (!canAdmin()) {
+      UI.showToast('Administrator permission required to delete resident records.', 'error');
+      return;
+    }
     UI.confirmDialog({
       title: 'Delete Resident Record',
       message: 'Remove "' + r.name + '" (Door ' + r.doorNo + ', ' + r.street + ') from the community directory? This cannot be undone.',
@@ -1661,6 +1697,9 @@
       '</div>' +
       '</div>' +
       '<div class="form-footer">' +
+      (f.ownerName || f.ownerEmail || f.ownerContactPrivate || f.ownerNotes
+        ? '<button type="button" class="btn btn-danger-soft" id="flat-clear-btn">' + UI.icon('trash') + ' Clear Owner Details</button>'
+        : '') +
       '<button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>' +
       '<button type="submit" class="btn btn-primary">Save Flat Details</button>' +
       '</div>' +
@@ -1670,6 +1709,24 @@
       var form = body.querySelector('#flat-edit-form');
       form.querySelector('#flat-members').setAttribute('min', '0');
       form.querySelector('#flat-members').setAttribute('max', '20');
+      var clearBtn = body.querySelector('#flat-clear-btn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          UI.closeModal();
+          UI.confirmDialog({
+            title: 'Clear Owner Record',
+            message: 'Remove the stored owner details for ' + f.unitCode + '? The flat status will stay unchanged.',
+            confirmLabel: 'Clear Details',
+            onConfirm: function () {
+              Store.updateFlat(f.id, {
+                ownerName: '', occupancyStatus: '', familyMembers: 0,
+                ownerEmail: '', ownerContactPrivate: '', ownerNotes: ''
+              });
+              UI.showToast('Cleared owner record for ' + f.unitCode, 'info');
+            }
+          });
+        });
+      }
       body.querySelector('[data-form-cancel]').addEventListener('click', UI.closeModal);
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
@@ -1837,6 +1894,9 @@
       '</div>' +
       '</div>' +
       '<div class="form-footer">' +
+      (h.familyName || h.email || h.contactPrivate || h.notes
+        ? '<button type="button" class="btn btn-danger-soft" id="rnt-clear-btn">' + UI.icon('trash') + ' Clear Family Record</button>'
+        : '') +
       '<button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>' +
       '<button type="submit" class="btn btn-primary">Save Rental Record</button>' +
       '</div>' +
@@ -1846,6 +1906,24 @@
       var form = body.querySelector('#rental-edit-form');
       form.querySelector('#rnt-members').setAttribute('min', '0');
       form.querySelector('#rnt-members').setAttribute('max', '20');
+      var clearBtn = body.querySelector('#rnt-clear-btn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          UI.closeModal();
+          UI.confirmDialog({
+            title: 'Clear Rental Family Record',
+            message: 'Remove the stored family details for ' + h.houseCode + '?',
+            confirmLabel: 'Clear Record',
+            onConfirm: function () {
+              Store.updateRentalHouse(h.id, {
+                familyName: '', familyMembers: 0, moveInDate: '',
+                email: '', contactPrivate: '', notes: ''
+              });
+              UI.showToast('Cleared family record for ' + h.houseCode, 'info');
+            }
+          });
+        });
+      }
       body.querySelector('[data-form-cancel]').addEventListener('click', UI.closeModal);
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();

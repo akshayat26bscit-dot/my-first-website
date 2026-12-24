@@ -112,10 +112,17 @@
     render();
   }
 
+  function syncTopbarAddVisibility() {
+    var addBtn = document.getElementById('topbar-add-btn');
+    if (!addBtn) return;
+    // Prompt 11: no Add Member button on Home page or Directory portal; admin-only elsewhere
+    var hideOnView = appState.view === 'home' || appState.view === 'residents' || Boolean(appState.globalQuery);
+    addBtn.hidden = !Auth.isAdmin() || hideOnView;
+  }
+
   function updateAccountChrome(user) {
     var roleMeta = Auth.getRoleMeta(user.role);
-    var addBtn = document.getElementById('topbar-add-btn');
-    if (addBtn) addBtn.hidden = !Auth.isAdmin();
+    syncTopbarAddVisibility();
 
     var topbarName = document.getElementById('topbar-user-name');
     if (topbarName) topbarName.textContent = user.name.split(/\s+/)[0];
@@ -313,6 +320,7 @@
     mainEl.innerHTML = html;
     UI.hydrateIcons(mainEl);
     updateActiveNav();
+    syncTopbarAddVisibility();
     bindViewInputs();
 
     if (activeId && (activeId === 'dir-filter-query' || activeId === 'res-filter-query' || activeId === 'srv-filter-query')) {
