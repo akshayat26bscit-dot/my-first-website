@@ -82,7 +82,7 @@
     return (
       '<section class="hero-banner">' +
       '<div>' +
-      '<div class="hero-eyebrow">' + UI.icon('map') + ' ' + esc(community.locality + ', ' + community.city + ' · ' + community.pincode) + '</div>' +
+      '<div class="hero-eyebrow">' + UI.icon('lock') + ' ' + esc(community.locationLabel) + ' · ' + esc(community.pincode) + ' (Fixed Location)</div>' +
       '<h1 class="hero-title">' + esc(community.name) + '</h1>' +
       '<p class="hero-desc">Maintain, organize, update, and quickly retrieve household records, local neighborhood services, and essential civic contacts for Senjerimalai residents.</p>' +
       '<div class="hero-actions">' +
@@ -132,7 +132,7 @@
       '</div>' +
       '<div class="panel-body">' +
       '<dl class="info-kv-list">' +
-      '<div class="info-kv-row"><dt>Locality</dt><dd>' + esc(community.locality) + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Fixed Location</dt><dd>' + esc(community.locationLabel) + ' <span class="badge badge-primary">Locked</span></dd></div>' +
       '<div class="info-kv-row"><dt>Taluk / District</dt><dd>' + esc(community.taluk + ', ' + community.city) + '</dd></div>' +
       '<div class="info-kv-row"><dt>State &amp; PIN</dt><dd>' + esc(community.state + ' · ' + community.pincode) + '</dd></div>' +
       '<div class="info-kv-row"><dt>Landmark</dt><dd>' + esc(community.landmark) + '</dd></div>' +
@@ -593,7 +593,7 @@
       '<div class="panel-body">' +
       '<dl class="info-kv-list">' +
       '<div class="info-kv-row"><dt>Community</dt><dd>' + esc(community.name) + '</dd></div>' +
-      '<div class="info-kv-row"><dt>Location</dt><dd>' + esc(community.locality + ', ' + community.city + ' ' + community.pincode) + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Fixed Location</dt><dd>' + esc(community.locationLabel + ' (' + community.pincode + ')') + ' <span class="badge badge-primary">Locked</span></dd></div>' +
       '<div class="info-kv-row"><dt>Persistence</dt><dd>' + (storageOk ? 'Browser localStorage (Active)' : 'Session memory only') + '</dd></div>' +
       '<div class="info-kv-row"><dt>Storage Key</dt><dd><code>' + esc(Store.STORAGE_KEY) + '</code></dd></div>' +
       '</dl>' +
@@ -761,6 +761,16 @@
     );
   }
 
+  function fixedLocationBanner() {
+    var loc = Store.getFixedLocation();
+    return (
+      '<div class="fixed-location-banner" role="note">' +
+      '<span class="inline-lock-icon">' + UI.icon('lock') + '</span>' +
+      '<span>Community Location: <strong>' + esc(loc.label) + '</strong> (' + esc(loc.state + ' · ' + loc.pincode) + ') — Fixed</span>' +
+      '</div>'
+    );
+  }
+
   function openResidentForm(existing, defaultStreet) {
     var r = existing || {
       name: '', doorNo: '', street: defaultStreet || (Store.getStreetNames()[0] || 'Temple Road'),
@@ -773,6 +783,7 @@
 
     var html =
       '<form id="resident-form" novalidate>' +
+      fixedLocationBanner() +
       '<div id="res-dup-warning" class="form-alert" hidden></div>' +
       '<div class="form-grid form-grid-2">' +
       fieldInput('res-name', 'Full Name', r.name, 'text', true, 'e.g., Senthil Kumar R', 'full') +
@@ -892,6 +903,7 @@
 
     var html =
       '<form id="service-form" novalidate>' +
+      fixedLocationBanner() +
       '<div class="form-grid form-grid-2">' +
       fieldInput('srv-name', 'Service / Business Name', s.name, 'text', true, 'e.g., Sri Murugan Electricals', 'full') +
       fieldInput('srv-person', 'Contact Person', s.contactPerson, 'text', false, 'e.g., Arulmani S') +
@@ -956,6 +968,7 @@
 
     var html =
       '<form id="emergency-form" novalidate>' +
+      fixedLocationBanner() +
       '<div class="form-grid form-grid-2">' +
       fieldInput('emg-name', 'Service / Office Name', e.name, 'text', true, 'e.g., Sulur Primary Health Centre', 'full') +
       fieldInput('emg-number', 'Phone / Shortcode', e.number, 'tel', true, 'e.g., 108 or 0422-...') +

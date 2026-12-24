@@ -7,6 +7,19 @@
 
   global.Connecta = global.Connecta || {};
 
+  // Permanently fixed community location (immutable across registration, login, and imports)
+  var FIXED_LOCATION = Object.freeze({
+    city: 'Coimbatore',
+    locality: 'Senjerimalai',
+    state: 'Tamil Nadu',
+    pincode: '641665',
+    taluk: 'Sulur',
+    label: 'Coimbatore → Senjerimalai',
+    landmark: 'Senjerimalai Sri Subramanya Swamy Hill Temple',
+    locked: true
+  });
+  global.Connecta.FIXED_LOCATION = FIXED_LOCATION;
+
   var SAMPLE_TIME_BASE = Date.parse('2026-12-20T09:00:00+05:30');
   function hoursAgo(hours) {
     return new Date(SAMPLE_TIME_BASE - hours * 3600 * 1000).toISOString();
@@ -16,12 +29,14 @@
     schemaVersion: 1,
     community: {
       name: 'Connecta – Local Community',
-      locality: 'Senjerimalai',
-      city: 'Coimbatore',
-      state: 'Tamil Nadu',
-      pincode: '641665',
-      taluk: 'Sulur',
-      landmark: 'Senjerimalai Sri Subramanya Swamy Hill Temple',
+      locality: FIXED_LOCATION.locality,
+      city: FIXED_LOCATION.city,
+      state: FIXED_LOCATION.state,
+      pincode: FIXED_LOCATION.pincode,
+      taluk: FIXED_LOCATION.taluk,
+      locationLabel: FIXED_LOCATION.label,
+      locationLocked: true,
+      landmark: FIXED_LOCATION.landmark,
       meetingNote: 'Monthly residents meeting: First Sunday, 10:00 AM',
       waterSupplyNote: 'Morning supply: 6:00 AM – 8:00 AM (alternate days)',
       wasteCollectionNote: 'Doorstep collection: Daily before 8:30 AM'

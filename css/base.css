@@ -233,9 +233,43 @@ a:hover {
 }
 
 .locality-title {
-  font-size: var(--text-sm);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: #ffffff;
+}
+
+.inline-lock-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.inline-lock-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.location-lock-pill {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  border: 1px solid #bfdbfe;
+  color: var(--primary-hover);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (min-width: 1080px) {
+  .location-lock-pill {
+    display: inline-flex;
+  }
 }
 
 .locality-meta {

@@ -1189,6 +1189,19 @@ textarea.form-control {
   margin-bottom: var(--space-4);
 }
 
+.fixed-location-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%);
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  font-size: var(--text-xs);
+  margin-bottom: var(--space-4);
+}
+
 .form-footer {
   display: flex;
   flex-wrap: wrap;

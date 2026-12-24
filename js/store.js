@@ -27,8 +27,23 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
+  function enforceFixedLocation(communityObj) {
+    var fixed = global.Connecta.FIXED_LOCATION;
+    var seedCommunity = global.Connecta.SEED_DATA.community;
+    return Object.assign({}, clone(seedCommunity), clone(communityObj || {}), {
+      locality: fixed.locality,
+      city: fixed.city,
+      state: fixed.state,
+      pincode: fixed.pincode,
+      taluk: fixed.taluk,
+      locationLabel: fixed.label,
+      locationLocked: true
+    });
+  }
+
   function loadState() {
     var seed = clone(global.Connecta.SEED_DATA);
+    seed.community = enforceFixedLocation(seed.community);
     if (!storageAvailable) return seed;
 
     try {
@@ -41,7 +56,7 @@
       if (!parsed || typeof parsed !== 'object') return seed;
       return {
         schemaVersion: parsed.schemaVersion || 1,
-        community: Object.assign({}, seed.community, parsed.community || {}),
+        community: enforceFixedLocation(parsed.community),
         streets: Array.isArray(parsed.streets) ? parsed.streets : seed.streets,
         residents: Array.isArray(parsed.residents) ? parsed.residents : seed.residents,
         services: Array.isArray(parsed.services) ? parsed.services : seed.services,
@@ -115,8 +130,12 @@
       };
     },
 
+    getFixedLocation: function () {
+      return global.Connecta.FIXED_LOCATION;
+    },
+
     getCommunity: function () {
-      return clone(state.community);
+      return enforceFixedLocation(state.community);
     },
 
     getSnapshot: function () {
@@ -520,10 +539,9 @@
         return { ok: false, error: 'Backup JSON is missing Connecta directory lists.' };
       }
 
-      var seed = clone(global.Connecta.SEED_DATA);
       state = {
         schemaVersion: 1,
-        community: Object.assign({}, seed.community, parsed.community || {}),
+        community: enforceFixedLocation(parsed.community),
         streets: Array.isArray(parsed.streets) ? sanitizeList(parsed.streets, 'str') : state.streets,
         residents: Array.isArray(parsed.residents) ? sanitizeList(parsed.residents, 'res') : state.residents,
         services: Array.isArray(parsed.services) ? sanitizeList(parsed.services, 'srv') : state.services,
