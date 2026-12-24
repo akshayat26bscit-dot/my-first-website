@@ -256,7 +256,7 @@
     }
 
     var streets = Store.getStreetNames();
-    var list = Store.filterResidents(filters);
+    var list = Store.filterResidents(Object.assign({}, filters, { allowPhoneSearch: canAdmin() }));
     var totalCount = Store.getStats().residentsCount;
     var viewMode = filters.viewMode || 'grid';
     var hasFilters =
@@ -323,14 +323,12 @@
           '</div>' +
           '</td>' +
           '<td><strong>' + esc(r.doorNo) + '</strong><div class="table-sub">' + esc(r.street) + '</div></td>' +
-          '<td>' +
-          '<span class="badge ' + (isCommittee(r.role) ? 'badge-accent' : 'badge-neutral') + '">' + esc(r.role) + '</span>' +
-          '</td>' +
-          '<td><a href="' + esc(UI.telHref(r.phone)) + '">' + esc(UI.formatPhone(r.phone)) + '</a></td>' +
+          '<td><span class="badge ' + (isCommittee(r.role) ? 'badge-accent' : 'badge-neutral') + '">' + esc(r.role) + '</span></td>' +
+          '<td><span class="table-sub">' + (canAdmin() ? 'Private (edit only)' : 'Hidden for privacy') + '</span></td>' +
           '<td><span class="badge ' + statusBadgeClass(r.status) + '">' + esc(r.status) + '</span></td>' +
           '<td>' +
           '<div class="card-action-group">' +
-          '<button type="button" class="icon-btn" title="Copy phone" aria-label="Copy phone for ' + esc(r.name) + '" data-action="copy" data-value="' + esc(r.phone) + '" data-label="Phone number">' + UI.icon('copy') + '</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-action="view-resident" data-id="' + esc(r.id) + '">View</button>' +
           (canAdmin()
             ? '<button type="button" class="icon-btn" title="Edit resident" aria-label="Edit ' + esc(r.name) + '" data-action="edit-resident" data-id="' + esc(r.id) + '">' + UI.icon('edit') + '</button>' +
               '<button type="button" class="icon-btn" title="Delete resident" aria-label="Delete ' + esc(r.name) + '" data-action="delete-resident" data-id="' + esc(r.id) + '">' + UI.icon('trash') + '</button>'
@@ -434,14 +432,13 @@
       (r.bloodGroup ? '<span class="badge badge-danger">' + esc(r.bloodGroup) + '</span>' : '') +
       '</div>' +
       '<div class="entity-details">' +
-      '<div class="detail-line">' + UI.icon('phone') + '<span>' + esc(UI.formatPhone(r.phone)) + '</span></div>' +
+      '<div class="detail-line">' + UI.icon('lock') + '<span>Personal phone hidden for privacy</span></div>' +
       (r.occupation ? '<div class="detail-line">' + UI.icon('briefcase') + '<span>' + esc(r.occupation) + '</span></div>' : '') +
       '<div class="detail-line">' + UI.icon('users') + '<span>' + (Number(r.familyCount) || 0) + ' family member(s)</span></div>' +
       '</div>' +
       '<div class="entity-footer">' +
       '<div class="card-action-group">' +
-      '<a class="btn btn-secondary btn-sm" href="' + esc(UI.telHref(r.phone)) + '">' + UI.icon('phone') + ' Call</a>' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-action="view-resident" data-id="' + esc(r.id) + '">View</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm" data-action="view-resident" data-id="' + esc(r.id) + '">View Details</button>' +
       '</div>' +
       '<div class="card-action-group">' +
       (canAdmin()
@@ -515,7 +512,7 @@
   /* ======================== CALL PORTAL (Prompts 15 & 16) ======================== */
   function renderCallPortalProviderCard(p) {
     var rSum = Store.getProviderRatingSummary(p);
-    var isVerified = Boolean(p.verified && p.phone && !/^0+$/.test(p.phone.replace(/\D/g, '')) && p.phone.replace(/\D/g, '').indexOf('00000') === -1);
+    var isVerified = UI.isVerifiedProvider(p);
     return (
       '<article class="entity-card">' +
       '<div class="entity-head">' +
@@ -655,8 +652,7 @@
       ? '<div class="card-grid">' +
         filteredProviders.map(function (p) {
           var rSum = Store.getProviderRatingSummary(p);
-          var digits = String(p.phone || '').replace(/\D/g, '');
-          var isVerified = Boolean(p.verified && digits && !/^0+$/.test(digits) && digits.indexOf('00000') === -1);
+          var isVerified = UI.isVerifiedProvider(p);
           return (
             '<article class="entity-card">' +
             '<div class="entity-head">' +
@@ -775,15 +771,14 @@
       '<span class="badge badge-success">' + esc(s.availability || 'Daily') + '</span>' +
       '</div>' +
       '<div class="entity-details">' +
-      '<div class="detail-line">' + UI.icon('phone') + '<span>' + esc(UI.formatPhone(s.phone)) + '</span></div>' +
+      '<div class="detail-line">' + UI.icon('phone') + '<span>Unverified sample listing (no public calling)</span></div>' +
       '<div class="detail-line">' + UI.icon('map') + '<span>' + esc(s.street || 'Senjerimalai') + '</span></div>' +
       (s.hours ? '<div class="detail-line">' + UI.icon('clock') + '<span>' + esc(s.hours) + '</span></div>' : '') +
       '</div>' +
       (s.notes ? '<p style="margin:0;font-size:var(--text-xs);color:var(--text-muted);">' + esc(s.notes) + '</p>' : '') +
       '<div class="entity-footer">' +
       '<div class="card-action-group">' +
-      '<a class="btn btn-primary btn-sm" href="' + esc(UI.telHref(s.phone)) + '">' + UI.icon('phone') + ' Call</a>' +
-      '<button type="button" class="btn btn-secondary btn-sm" data-action="copy" data-value="' + esc(s.phone) + '" data-label="Service number">' + UI.icon('copy') + ' Copy</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm" disabled title="Residents can call only Admin-verified service providers in the Call Portal">' + UI.icon('phone') + ' Unverified</button>' +
       '</div>' +
       '<div class="card-action-group">' +
       (canAdmin()
@@ -1021,7 +1016,7 @@
 
   /* ======================== GLOBAL SEARCH ======================== */
   function renderGlobalSearch(query) {
-    var results = Store.globalSearch(query);
+    var results = Store.globalSearch(query, { allowPhoneSearch: canAdmin() });
     var dirHits = results.directory || [];
     var total = dirHits.length + results.residents.length + results.services.length + results.emergency.length;
 
@@ -1140,14 +1135,13 @@
       '</div>' +
 
       '<div class="profile-quick-actions">' +
-      '<a class="btn btn-primary btn-sm" href="' + esc(UI.telHref(r.phone)) + '">' + UI.icon('phone') + ' Call Primary</a>' +
-      '<button type="button" class="btn btn-secondary btn-sm" data-prof-copy="' + esc(r.phone) + '">' + UI.icon('copy') + ' Copy Phone</button>' +
       (r.email ? '<a class="btn btn-secondary btn-sm" href="mailto:' + esc(r.email) + '">' + UI.icon('mail') + ' Email</a>' : '') +
+      '<span class="badge badge-neutral" style="padding:7px 12px;">' + UI.icon('lock') + ' Personal phone hidden &amp; calling disabled</span>' +
       '</div>' +
 
       '<div class="profile-grid">' +
-      profileItem('Primary Phone', UI.formatPhone(r.phone)) +
-      profileItem('Alternate Phone', r.altPhone ? UI.formatPhone(r.altPhone) : '—') +
+      profileItem('Primary Phone', 'Hidden for privacy (no calling)') +
+      profileItem('Alternate Phone', 'Hidden for privacy') +
       profileItem('Email', r.email || '—') +
       profileItem('Family Members', String(Number(r.familyCount) || 0)) +
       profileItem('Blood Group', r.bloodGroup || '—') +
@@ -2168,7 +2162,7 @@
   function openProviderProfileModal(id) {
     var p = Store.getProviderById(id);
     if (!p) return;
-    var isVerified = Boolean(p.verified && p.phone);
+    var isVerified = UI.isVerifiedProvider(p);
     var rSum = Store.getProviderRatingSummary(p);
     var reviews = Array.isArray(p.reviews) ? p.reviews : [];
     var currentUser = Auth ? Auth.getCurrentUser() : null;

@@ -749,7 +749,7 @@
             r.name, r.doorNo, r.street, r.householdType, r.status,
             r.role, r.email, r.occupation, r.bloodGroup, r.vehicleNo, r.notes
           ].join(' '));
-          var phoneMatch = qDigits && (
+          var phoneMatch = opts.allowPhoneSearch && qDigits && (
             normalizeDigits(r.phone).indexOf(qDigits) !== -1 ||
             normalizeDigits(r.altPhone).indexOf(qDigits) !== -1
           );
@@ -823,10 +823,11 @@
       );
     },
 
-    globalSearch: function (query) {
+    globalSearch: function (query, opts) {
+      opts = opts || {};
       return {
         directory: Store.getCommunityDirectory({ query: query }),
-        residents: Store.filterResidents({ query: query, sort: 'name-asc' }),
+        residents: Store.filterResidents({ query: query, sort: 'name-asc', allowPhoneSearch: Boolean(opts.allowPhoneSearch) }),
         services: Store.filterServices({ query: query }),
         emergency: Store.filterEmergency({ query: query })
       };

@@ -260,6 +260,12 @@
     return '<span class="star-row" role="img" aria-label="' + escapeHtml(val.toFixed(1)) + ' out of 5 stars">' + stars + '</span>';
   }
 
+  function isVerifiedProvider(provider) {
+    if (!provider || !provider.verified) return false;
+    var digits = String(provider.phone || '').replace(/\D/g, '');
+    return digits.length >= 10 && digits.length <= 15 && !/^0+$/.test(digits) && digits.indexOf('00000') === -1;
+  }
+
   function validateEmail(email) {
     var trimmed = String(email || '').trim();
     if (!trimmed) return '';
@@ -286,6 +292,7 @@
     downloadFile: downloadFile,
     validatePhone: validatePhone,
     validateEmail: validateEmail,
-    renderStars: renderStars
+    renderStars: renderStars,
+    isVerifiedProvider: isVerifiedProvider
   };
 })(window);
