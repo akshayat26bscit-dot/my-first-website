@@ -18,6 +18,7 @@
     issues: 'Issue Portal',
     announcements: 'Announcements',
     emergency: 'Emergency & Civic',
+    'how-it-works': 'How It Works & Support',
     manage: 'Manage Data'
   };
 
@@ -406,6 +407,8 @@
       html = Views.renderAnnouncements(appState.announcementCategory);
     } else if (appState.view === 'emergency') {
       html = Views.renderEmergency(appState.emergencyFilters);
+    } else if (appState.view === 'how-it-works') {
+      html = Views.renderHowItWorks();
     } else if (appState.view === 'manage') {
       html = Views.renderManage();
     } else {

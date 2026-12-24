@@ -95,6 +95,7 @@
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="rentals">' + UI.icon('key') + ' Rental Building (6)</button>' +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="residents">' + UI.icon('users') + ' Browse Directory</button>' +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="emergency">' + UI.icon('shield') + ' Emergency Numbers</button>' +
+      '<button type="button" class="btn btn-secondary" data-action="nav" data-view="how-it-works">' + UI.icon('help') + ' How It Works</button>' +
       '</div>' +
       '</div>' +
       '</section>' +
@@ -2964,6 +2965,88 @@
     );
   }
 
+  /* ======================== HOW IT WORKS & HELP/SUPPORT (Prompt 24) ======================== */
+  function renderHowItWorks() {
+    var loc = Store.getFixedLocation();
+    var guides = [
+      {
+        icon: 'user',
+        title: '1. Registration & Login',
+        text: 'Create an account with your name, email, optional flat/house reference, and a strong password (min 8 chars with letters and numbers). The location is permanently fixed to ' + loc.label + '. Self-registered accounts start as Residents; authorized Administrators assign Owner / Coordinator and Admin roles.'
+      },
+      {
+        icon: 'users',
+        title: '2. Community Directory Usage',
+        text: 'View all 30 flats across Buildings 1–3 (19 sold, 11 unsold), the Rental Building (6 houses: 3 occupied, 3 vacant), and the 22-entry Community Directory. Filter by building, resident type, or search query. Personal phone numbers of residents are hidden for privacy.'
+      },
+      {
+        icon: 'phone',
+        title: '3. Service-Provider Calling',
+        text: 'Open the Call Portal to browse all 7 service categories (36 providers total). Click a category to view individual provider cards, 5-star ratings, and availability. Call Now is enabled strictly after an Administrator enters and verifies a real provider phone number.'
+      },
+      {
+        icon: 'clipboard',
+        title: '4. Complaint Submission',
+        text: 'Visit the Issue Portal to report Plumbing, Electrical, Water Supply, Cleaning, Security, Road, Building Maintenance, or Other issues. Add a description, choose priority (Low to Urgent), and optionally upload a JPG, PNG, or WebP photo (up to 2 MB). Every issue gets a unique Complaint ID.'
+      },
+      {
+        icon: 'search',
+        title: '5. Complaint Tracking & Alerts',
+        text: 'Enter your Complaint ID (e.g., CMP-2026-0001) in the tracker to view live progress across 5 steps: Submitted, Under Review, Provider Assigned, In Progress, and Resolved. Check the top Notification Bell whenever Owners / Coordinators update status or assign a provider.'
+      },
+      {
+        icon: 'megaphone',
+        title: '6. Community Announcements',
+        text: 'Check Announcements for water interruptions, electricity updates, cleaning schedules, maintenance notices, and monthly meetings. Authorized Administrators publish and pin updates, automatically alerting community members.'
+      }
+    ];
+
+    var cardsHtml = guides.map(function (g) {
+      return (
+        '<article class="entity-card">' +
+        '<div class="entity-head">' +
+        '<span class="kpi-icon blue">' + UI.icon(g.icon) + '</span>' +
+        '<div class="entity-title-block"><h3 class="entity-name">' + esc(g.title) + '</h3></div>' +
+        '</div>' +
+        '<p style="margin:0;font-size:var(--text-xs);color:var(--text-secondary);line-height:1.6;">' + esc(g.text) + '</p>' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="page-header">' +
+      '<div>' +
+      '<h1 class="page-title">How It Works &amp; Support</h1>' +
+      '<p class="page-subtitle">Permanent guide to using Connecta at ' + esc(loc.label) + ' (' + esc(loc.pincode) + ').</p>' +
+      '</div>' +
+      '<div class="page-actions">' +
+      '<button type="button" class="btn btn-primary" data-action="open-tutorial">' + UI.icon('help') + ' Replay Welcome Tutorial</button>' +
+      '</div>' +
+      '</div>' +
+
+      '<section class="card-grid" style="margin-bottom:var(--space-6);" aria-label="Feature guides">' +
+      cardsHtml +
+      '</section>' +
+
+      '<section class="panel" aria-label="Help and Support">' +
+      '<div class="panel-header"><h2 class="panel-title">Help &amp; Support</h2><span class="badge badge-info">FAQ &amp; Assistance</span></div>' +
+      '<div class="panel-body stack" style="gap:12px;">' +
+      '<details class="review-item"><summary class="review-author" style="cursor:pointer;">Why is the Call Now button disabled on some providers?</summary><p class="review-comment">Demo service providers use inactive placeholder numbers until an Administrator verifies and saves a real 10-digit phone number. Once verified, Call Now activates automatically for residents.</p></details>' +
+      '<details class="review-item"><summary class="review-author" style="cursor:pointer;">Why can\'t I see or call other residents\' phone numbers?</summary><p class="review-comment">Connecta strictly protects apartment owners\' and rental residents\' privacy. Personal numbers are never displayed or callable in resident views.</p></details>' +
+      '<details class="review-item"><summary class="review-author" style="cursor:pointer;">Where do I find my Complaint ID after submitting an issue?</summary><p class="review-comment">Each submitted complaint displays a blue ID badge (for example, <code>CMP-' + new Date().getFullYear() + '-0001</code>) with a Copy ID button in the Issue Portal and in your Notification Bell alerts.</p></details>' +
+      '<details class="review-item"><summary class="review-author" style="cursor:pointer;">How do I change my password or account access?</summary><p class="review-comment">Click the Account button in the top bar (or the key icon in the sidebar) to change your password or sign out. Contact an Administrator to upgrade a Resident account to Owner / Coordinator.</p></details>' +
+      '<div class="fixed-location-banner" style="margin:6px 0 0;justify-content:space-between;flex-wrap:wrap;">' +
+      '<span><strong>Community Support Desk:</strong> ' + esc(loc.label) + ' — Contact your authorized Administrator or submit a ticket through the Issue Portal.</span>' +
+      '<div class="card-action-group">' +
+      '<button type="button" class="btn btn-primary btn-sm" data-action="nav" data-view="issues">Open Issue Portal</button>' +
+      '<button type="button" class="btn btn-danger btn-sm" data-action="nav" data-view="emergency">Emergency 112</button>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '</section>'
+    );
+  }
+
   global.Connecta.Views = {
     renderHome: renderHome,
     renderResidents: renderResidents,
@@ -2972,6 +3055,7 @@
     renderCallPortal: renderCallPortal,
     renderIssues: renderIssues,
     renderAnnouncements: renderAnnouncements,
+    renderHowItWorks: renderHowItWorks,
     openAnnouncementForm: openAnnouncementForm,
     TUTORIAL_STEPS: TUTORIAL_STEPS,
     renderTutorialCard: renderTutorialCard,
