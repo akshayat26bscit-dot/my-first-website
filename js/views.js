@@ -2390,12 +2390,121 @@
     });
   }
 
+  var ISSUE_CATEGORIES = [
+    'Plumbing',
+    'Electrical',
+    'Water Supply',
+    'Cleaning',
+    'Security',
+    'Road',
+    'Building Maintenance',
+    'Other'
+  ];
+  var ISSUE_PRIORITIES = ['Low', 'Medium', 'High', 'Urgent'];
+
+  function issuePriorityBadge(priority) {
+    if (priority === 'Urgent') return 'badge-danger';
+    if (priority === 'High') return 'badge-warning';
+    if (priority === 'Medium') return 'badge-info';
+    return 'badge-neutral';
+  }
+
+  function issueStatusBadge(status) {
+    if (status === 'Resolved') return 'badge-success';
+    if (status === 'In Progress') return 'badge-primary';
+    if (status === 'Provider Assigned') return 'badge-info';
+    if (status === 'Under Review') return 'badge-warning';
+    return 'badge-neutral';
+  }
+
+  /* ======================== ISSUE PORTAL (Prompt 18) ======================== */
+  function renderIssues() {
+    var user = Auth ? Auth.getCurrentUser() : null;
+    var isCoord = Boolean(Auth && Auth.isCoordinatorOrAdmin());
+    var issues = Store.getIssues(isCoord ? {} : { reportedById: user ? user.id : '__none__' });
+
+    var catOpts = ISSUE_CATEGORIES.map(function (c) {
+      return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+    }).join('');
+    var priOpts = ISSUE_PRIORITIES.map(function (p) {
+      return '<option value="' + esc(p) + '"' + (p === 'Medium' ? ' selected' : '') + '>' + esc(p) + '</option>';
+    }).join('');
+
+    var listHtml = issues.length
+      ? '<div class="card-grid">' +
+        issues.map(function (item) {
+          return (
+            '<article class="entity-card">' +
+            '<div class="entity-head">' +
+            '<div class="entity-title-block">' +
+            '<div class="badge-row" style="margin-bottom:6px;">' +
+            '<span class="complaint-id-chip">' + esc(item.complaintId) + '</span>' +
+            '<span class="badge ' + issueStatusBadge(item.status) + '">' + esc(item.status) + '</span>' +
+            '<span class="badge ' + issuePriorityBadge(item.priority) + '">' + esc(item.priority) + '</span>' +
+            '</div>' +
+            '<h3 class="entity-name">' + esc(item.title) + '</h3>' +
+            '<div class="entity-sub">' + esc(item.category + (item.locationRef ? ' · ' + item.locationRef : '')) + '</div>' +
+            '</div>' +
+            '</div>' +
+            '<p style="margin:0;font-size:var(--text-xs);color:var(--text-secondary);line-height:1.5;">' + esc(item.description) + '</p>' +
+            (item.photoDataUrl ? '<img class="issue-photo-thumb" src="' + esc(item.photoDataUrl) + '" alt="Uploaded issue photo">' : '') +
+            '<div class="entity-details">' +
+            '<div class="detail-line">' + UI.icon('user') + '<span>Reported by ' + esc(item.reportedByName) + '</span></div>' +
+            '<div class="detail-line">' + UI.icon('clock') + '<span>' + esc(UI.formatRelativeTime(item.updatedAt)) + '</span></div>' +
+            '</div>' +
+            '</article>'
+          );
+        }).join('') +
+        '</div>'
+      : '<div class="empty-state"><div class="empty-icon">' + UI.icon('clipboard') + '</div><h3 class="empty-title">No issues reported yet</h3><p class="empty-desc">Use the form above to report plumbing, electrical, water supply, cleaning, security, road, or maintenance issues.</p></div>';
+
+    return (
+      '<div class="page-header">' +
+      '<div>' +
+      '<h1 class="page-title">Issue Portal</h1>' +
+      '<p class="page-subtitle">Report community issues in Coimbatore → Senjerimalai with descriptions, optional photo uploads, and priority selection.</p>' +
+      '</div>' +
+      '</div>' +
+
+      '<section class="panel" style="margin-bottom:var(--space-5);">' +
+      '<div class="panel-header"><h2 class="panel-title">Report a Community Issue</h2><span class="badge badge-primary">8 Categories</span></div>' +
+      '<div class="panel-body">' +
+      fixedLocationBanner() +
+      '<form id="issue-submit-form" novalidate>' +
+      '<div id="issue-form-error" class="auth-error" style="margin-bottom:12px;" hidden></div>' +
+      '<div class="form-grid form-grid-2">' +
+      '<div class="form-field"><label class="form-label" for="iss-category">Issue Category <span class="req">*</span></label><select id="iss-category" class="form-control">' + catOpts + '</select></div>' +
+      '<div class="form-field"><label class="form-label" for="iss-priority">Priority <span class="req">*</span></label><select id="iss-priority" class="form-control">' + priOpts + '</select></div>' +
+      fieldInput('iss-title', 'Short Issue Title', '', 'text', true, 'e.g., Water tap leaking near stair landing', 'full') +
+      fieldInput('iss-location', 'Flat / House / Area', user && user.unitRef ? user.unitRef : '', 'text', false, 'e.g., B1-102, RB-H1, or Parking Area', 'full') +
+      '<div class="form-field full"><label class="form-label" for="iss-desc">Description <span class="req">*</span></label><textarea id="iss-desc" class="form-control" placeholder="Describe the issue clearly so the right service provider can resolve it quickly..." required></textarea></div>' +
+      '<div class="form-field full">' +
+      '<label class="form-label" for="iss-photo">Optional Photo Upload (JPG, PNG, WebP · max 2 MB)</label>' +
+      '<input id="iss-photo" type="file" class="form-control" accept="image/jpeg,image/png,image/webp">' +
+      '<div id="iss-photo-preview" class="issue-upload-preview" hidden></div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-footer">' +
+      '<button type="submit" class="btn btn-primary">' + UI.icon('clipboard') + ' Submit Issue</button>' +
+      '</div>' +
+      '</form>' +
+      '</div>' +
+      '</section>' +
+
+      '<section>' +
+      '<h2 class="search-section-title" style="margin-bottom:var(--space-3);">' + UI.icon('clipboard') + ' ' + (isCoord ? 'All Community Issues (' : 'Your Reported Issues (') + issues.length + ')</h2>' +
+      listHtml +
+      '</section>'
+    );
+  }
+
   global.Connecta.Views = {
     renderHome: renderHome,
     renderResidents: renderResidents,
     renderApartments: renderApartments,
     renderRentals: renderRentals,
     renderCallPortal: renderCallPortal,
+    renderIssues: renderIssues,
     openFlatModal: openFlatModal,
     openFlatEditForm: openFlatEditForm,
     openRentalHouseModal: openRentalHouseModal,

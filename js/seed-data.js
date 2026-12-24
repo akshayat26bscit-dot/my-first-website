@@ -223,6 +223,8 @@
     rentalHouses: buildSeedRentalHouses(),
     serviceCategories: SEED_SERVICE_CATEGORIES,
     providers: buildSeedProviders(),
+    issues: [],
+    notifications: [],
     streets: [
       {
         id: 'str-temple-road',

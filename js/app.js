@@ -15,6 +15,7 @@
     streets: 'Streets & Blocks',
     'call-portal': 'Call Portal',
     services: 'Local Services',
+    issues: 'Issue Portal',
     emergency: 'Emergency & Civic',
     manage: 'Manage Data'
   };
@@ -265,6 +266,7 @@
     setText('nav-count-streets', stats.streetsCount);
     setText('nav-count-callcats', stats.serviceCategoriesCount);
     setText('nav-count-services', stats.providersCount);
+    setText('nav-count-issues', stats.issuesCount);
     setText('nav-count-emergency', stats.emergencyCount);
   }
 
@@ -316,6 +318,8 @@
       html = Views.renderCallPortal(appState.callPortalCategoryId);
     } else if (appState.view === 'services') {
       html = Views.renderServices(appState.serviceFilters);
+    } else if (appState.view === 'issues') {
+      html = Views.renderIssues();
     } else if (appState.view === 'emergency') {
       html = Views.renderEmergency(appState.emergencyFilters);
     } else if (appState.view === 'manage') {
@@ -382,6 +386,73 @@
       srvQuery.addEventListener('input', function () {
         appState.serviceFilters.query = srvQuery.value;
         render();
+      });
+    }
+
+    var issForm = document.getElementById('issue-submit-form');
+    if (issForm) {
+      var photoInput = document.getElementById('iss-photo');
+      var previewBox = document.getElementById('iss-photo-preview');
+      var pendingPhoto = { dataUrl: '', name: '' };
+
+      if (photoInput && previewBox) {
+        photoInput.addEventListener('change', function () {
+          var file = photoInput.files && photoInput.files[0];
+          pendingPhoto = { dataUrl: '', name: '' };
+          if (!file) { previewBox.hidden = true; previewBox.innerHTML = ''; return; }
+          if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+            UI.showToast('Please select a JPG, PNG, or WebP image.', 'error');
+            photoInput.value = '';
+            return;
+          }
+          if (file.size > 2 * 1024 * 1024) {
+            UI.showToast('Image must be 2 MB or smaller.', 'error');
+            photoInput.value = '';
+            return;
+          }
+          var reader = new FileReader();
+          reader.onload = function () {
+            pendingPhoto = { dataUrl: String(reader.result || ''), name: file.name };
+            previewBox.hidden = false;
+            previewBox.innerHTML =
+              '<img src="' + UI.escapeHtml(pendingPhoto.dataUrl) + '" alt="Selected preview">' +
+              '<div style="flex:1;font-size:var(--text-xs);">' + UI.escapeHtml(file.name) + '</div>' +
+              '<button type="button" class="btn btn-ghost btn-sm" id="iss-photo-remove">Remove</button>';
+            previewBox.querySelector('#iss-photo-remove').addEventListener('click', function () {
+              pendingPhoto = { dataUrl: '', name: '' };
+              photoInput.value = '';
+              previewBox.hidden = true;
+              previewBox.innerHTML = '';
+            });
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      issForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var errBox = document.getElementById('issue-form-error');
+        errBox.hidden = true;
+        var title = document.getElementById('iss-title').value.trim();
+        var desc = document.getElementById('iss-desc').value.trim();
+        if (!title || !desc) {
+          errBox.textContent = 'Enter both a short issue title and a clear description.';
+          errBox.hidden = false;
+          return;
+        }
+        var currentUser = Auth.getCurrentUser();
+        var created = Store.addIssue({
+          category: document.getElementById('iss-category').value,
+          priority: document.getElementById('iss-priority').value,
+          title: title,
+          locationRef: document.getElementById('iss-location').value.trim(),
+          description: desc,
+          photoDataUrl: pendingPhoto.dataUrl,
+          photoName: pendingPhoto.name,
+          reportedById: currentUser ? currentUser.id : '',
+          reportedByName: currentUser ? currentUser.name : 'Resident'
+        });
+        UI.showToast('Issue submitted! Complaint ID: ' + created.complaintId, 'success');
       });
     }
 

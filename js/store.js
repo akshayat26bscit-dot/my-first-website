@@ -111,6 +111,8 @@
         rentalHouses: Array.isArray(parsed.rentalHouses) && parsed.rentalHouses.length ? parsed.rentalHouses : seed.rentalHouses,
         serviceCategories: Array.isArray(parsed.serviceCategories) && parsed.serviceCategories.length ? parsed.serviceCategories : seed.serviceCategories,
         providers: providers,
+        issues: Array.isArray(parsed.issues) ? parsed.issues : [],
+        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
         streets: Array.isArray(parsed.streets) ? parsed.streets : seed.streets,
         residents: Array.isArray(parsed.residents) ? parsed.residents : seed.residents,
         services: Array.isArray(parsed.services) ? parsed.services : seed.services,
@@ -162,7 +164,7 @@
   }
 
   function getCollection(key) {
-    if (!['residents', 'services', 'emergency', 'streets', 'buildings', 'flats', 'rentalHouses', 'serviceCategories', 'providers'].includes(key)) {
+    if (!['residents', 'services', 'emergency', 'streets', 'buildings', 'flats', 'rentalHouses', 'serviceCategories', 'providers', 'issues', 'notifications'].includes(key)) {
       throw new Error('Unknown collection: ' + key);
     }
     return state[key];
@@ -522,6 +524,70 @@
       return true;
     },
 
+    getIssues: function (opts) {
+      opts = opts || {};
+      var q = normalizeText(opts.query);
+      return clone(
+        (state.issues || []).filter(function (item) {
+          if (opts.status && opts.status !== 'all' && item.status !== opts.status) return false;
+          if (opts.category && opts.category !== 'all' && item.category !== opts.category) return false;
+          if (opts.reportedById && item.reportedById !== opts.reportedById) return false;
+          if (q) {
+            var hay = normalizeText([item.complaintId, item.title, item.category, item.description, item.locationRef, item.status, item.reportedByName].join(' '));
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        })
+      );
+    },
+
+    getIssueById: function (idOrCode) {
+      var norm = normalizeText(idOrCode);
+      var found = (state.issues || []).find(function (item) {
+        return item.id === idOrCode || normalizeText(item.complaintId) === norm;
+      });
+      return found ? clone(found) : null;
+    },
+
+    addIssue: function (payload) {
+      if (!Array.isArray(state.issues)) state.issues = [];
+      var year = new Date().getFullYear();
+      var seq = state.issues.length + 1;
+      var complaintId;
+      do {
+        complaintId = 'CMP-' + year + '-' + ('000' + seq).slice(-4);
+        seq += 1;
+      } while (state.issues.some(function (x) { return x.complaintId === complaintId; }));
+
+      var now = new Date().toISOString();
+      var photoDataUrl = typeof payload.photoDataUrl === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(payload.photoDataUrl)
+        ? payload.photoDataUrl
+        : '';
+
+      var record = {
+        id: generateId('iss'),
+        complaintId: complaintId,
+        category: String(payload.category || 'Other'),
+        title: String(payload.title || '').trim(),
+        description: String(payload.description || '').trim(),
+        locationRef: String(payload.locationRef || '').trim(),
+        priority: String(payload.priority || 'Medium'),
+        photoDataUrl: photoDataUrl,
+        photoName: String(payload.photoName || ''),
+        status: 'Submitted',
+        assignedProviderId: '',
+        assignedProviderName: '',
+        reportedById: String(payload.reportedById || ''),
+        reportedByName: String(payload.reportedByName || 'Community Resident'),
+        history: [{ status: 'Submitted', note: 'Issue reported by resident', by: String(payload.reportedByName || 'Resident'), at: now }],
+        createdAt: now,
+        updatedAt: now
+      };
+      state.issues.unshift(record);
+      persist();
+      return clone(record);
+    },
+
     getStats: function () {
       var committeeRoles = ['President', 'Secretary', 'Treasurer', 'Ward Representative', 'Street Coordinator'];
       var committeeCount = state.residents.filter(function (r) {
@@ -553,6 +619,8 @@
         serviceCategoriesCount: (state.serviceCategories || []).length,
         providersCount: (state.providers || []).length,
         verifiedProvidersCount: (state.providers || []).filter(function (p) { return p.verified && p.phone; }).length,
+        issuesCount: (state.issues || []).length,
+        openIssuesCount: (state.issues || []).filter(function (i) { return i.status !== 'Resolved'; }).length,
         streetsCount: state.streets.length,
         servicesCount: state.services.length,
         emergencyCount: state.emergency.length
@@ -929,6 +997,8 @@
         rentalHouses: Array.isArray(parsed.rentalHouses) && parsed.rentalHouses.length ? parsed.rentalHouses : state.rentalHouses,
         serviceCategories: Array.isArray(parsed.serviceCategories) && parsed.serviceCategories.length ? parsed.serviceCategories : state.serviceCategories,
         providers: Array.isArray(parsed.providers) && parsed.providers.length ? parsed.providers : state.providers,
+        issues: Array.isArray(parsed.issues) ? parsed.issues : state.issues,
+        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : state.notifications,
         streets: Array.isArray(parsed.streets) ? sanitizeList(parsed.streets, 'str') : state.streets,
         residents: Array.isArray(parsed.residents) ? sanitizeList(parsed.residents, 'res') : state.residents,
         services: Array.isArray(parsed.services) ? sanitizeList(parsed.services, 'srv') : state.services,
