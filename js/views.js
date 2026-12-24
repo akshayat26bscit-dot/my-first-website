@@ -547,6 +547,7 @@
     var providerListHtml = filteredProviders.length
       ? '<div class="card-grid">' +
         filteredProviders.map(function (p) {
+          var rSum = Store.getProviderRatingSummary(p);
           return (
             '<article class="entity-card">' +
             '<div class="entity-head">' +
@@ -555,6 +556,10 @@
             '<h3 class="entity-name">' + esc(p.name) + '</h3>' +
             '<div class="entity-sub">' + esc(p.category + ' · ' + p.code) + '</div>' +
             '</div>' +
+            '</div>' +
+            '<div class="rating-inline">' +
+            (rSum.count ? UI.renderStars(rSum.average) + ' <span>' + rSum.average.toFixed(1) + ' (' + rSum.count + ')</span>' : '<span>No ratings yet</span>') +
+            (rSum.isDemoOnly ? '<span class="badge badge-warning">Demo Rating</span>' : '') +
             '</div>' +
             '<div class="badge-row">' +
             '<span class="badge badge-info">' + esc(p.category) + '</span>' +
@@ -2050,6 +2055,35 @@
     var p = Store.getProviderById(id);
     if (!p) return;
     var isVerified = Boolean(p.verified && p.phone);
+    var rSum = Store.getProviderRatingSummary(p);
+    var reviews = Array.isArray(p.reviews) ? p.reviews : [];
+    var currentUser = Auth ? Auth.getCurrentUser() : null;
+
+    var reviewsListHtml = reviews.length
+      ? reviews.map(function (rv) {
+          return (
+            '<div class="review-item">' +
+            '<div class="review-head">' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            '<span class="review-author">' + esc(rv.authorName) + '</span>' +
+            (rv.isDemo ? '<span class="badge badge-warning">Demo Data</span>' : '<span class="badge badge-success">Resident</span>') +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+            UI.renderStars(rv.rating) +
+            (canAdmin()
+              ? '<button type="button" class="icon-btn" style="width:26px;height:26px;" title="Remove review" aria-label="Remove review" data-del-review="' + esc(rv.id) + '">' + UI.icon('trash') + '</button>'
+              : '') +
+            '</div>' +
+            '</div>' +
+            (rv.comment ? '<p class="review-comment">' + esc(rv.comment) + '</p>' : '') +
+            '</div>'
+          );
+        }).join('')
+      : '<p style="font-size:var(--text-xs);color:var(--text-muted);margin:8px 0 0;">No reviews yet. Be the first resident to rate this provider.</p>';
+
+    var starBtnsHtml = [1, 2, 3, 4, 5].map(function (n) {
+      return '<button type="button" class="star-pick-btn' + (n <= 5 ? ' active' : '') + '" data-star-val="' + n + '" aria-label="Rate ' + n + ' star' + (n === 1 ? '' : 's') + '">★</button>';
+    }).join('');
 
     var html =
       (p.isDemo
@@ -2060,6 +2094,9 @@
       '<div>' +
       '<h3 class="profile-name">' + esc(p.name) + '</h3>' +
       '<div class="profile-sub">' + esc(p.category + ' · ' + p.code) + '</div>' +
+      '<div class="rating-inline" style="margin-bottom:6px;">' +
+      (rSum.count ? UI.renderStars(rSum.average) + ' <span>' + rSum.average.toFixed(1) + ' / 5 (' + rSum.count + (rSum.isDemoOnly ? ' demo' : ' resident') + ')</span>' : '<span>Not rated yet</span>') +
+      '</div>' +
       '<div class="badge-row">' +
       '<span class="badge badge-info">' + esc(p.category) + '</span>' +
       '<span class="badge badge-neutral">' + esc(p.availability) + '</span>' +
@@ -2078,6 +2115,20 @@
       profileItem('Contact Field', isVerified ? UI.formatPhone(p.phone) : p.placeholderContact) +
       profileItem('Profile Details', p.profileDetails || '—', true) +
       '</div>' +
+
+      '<div class="review-section">' +
+      '<h4 style="margin:0;font-size:var(--text-sm);font-weight:700;color:var(--text-primary);">Ratings &amp; Reviews (' + reviews.length + ')</h4>' +
+      '<div class="review-list">' + reviewsListHtml + '</div>' +
+      (currentUser
+        ? '<form id="provider-review-form" class="review-form-box" novalidate>' +
+          '<div style="font-size:var(--text-xs);font-weight:700;color:var(--text-primary);margin-bottom:8px;">Rate this Provider (as ' + esc(currentUser.name) + ')</div>' +
+          '<div class="star-picker" role="radiogroup" aria-label="Star rating">' + starBtnsHtml + '</div>' +
+          '<textarea id="prv-review-comment" class="form-control" style="margin-top:10px;min-height:66px;" placeholder="Share your experience (optional)..."></textarea>' +
+          '<div style="display:flex;justify-content:flex-end;margin-top:8px;"><button type="submit" class="btn btn-primary btn-sm">Submit Rating</button></div>' +
+          '</form>'
+        : '') +
+      '</div>' +
+
       '<div class="form-footer">' +
       (isVerified
         ? '<a class="btn btn-primary" href="' + esc(UI.telHref(p.phone)) + '">' + UI.icon('phone') + ' Call Now</a>'
@@ -2089,6 +2140,47 @@
       '</div>';
 
     UI.openModal('Provider Profile · ' + p.code, html, function (body) {
+      var selectedStars = 5;
+      var starBtns = body.querySelectorAll('[data-star-val]');
+      starBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectedStars = parseInt(btn.getAttribute('data-star-val'), 10);
+          starBtns.forEach(function (b) {
+            var bv = parseInt(b.getAttribute('data-star-val'), 10);
+            b.classList.toggle('active', bv <= selectedStars);
+          });
+        });
+      });
+
+      var revForm = body.querySelector('#provider-review-form');
+      if (revForm && currentUser) {
+        revForm.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var comment = body.querySelector('#prv-review-comment').value.trim();
+          var res = Store.addProviderReview(p.id, {
+            authorName: currentUser.name,
+            authorId: currentUser.id,
+            rating: selectedStars,
+            comment: comment
+          });
+          if (!res.ok) {
+            UI.showToast(res.error, 'error');
+            return;
+          }
+          UI.showToast('Thank you! Your ' + selectedStars + '-star rating was saved.', 'success');
+          openProviderProfileModal(p.id);
+        });
+      }
+
+      body.querySelectorAll('[data-del-review]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (!canAdmin()) return;
+          Store.removeProviderReview(p.id, btn.getAttribute('data-del-review'));
+          UI.showToast('Review removed', 'info');
+          openProviderProfileModal(p.id);
+        });
+      });
+
       var editBtn = body.querySelector('#prv-edit-btn');
       if (editBtn) {
         editBtn.addEventListener('click', function () {

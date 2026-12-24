@@ -249,6 +249,16 @@
     return '';
   }
 
+  function renderStars(rating) {
+    var val = Math.max(0, Math.min(5, Number(rating) || 0));
+    var rounded = Math.round(val);
+    var stars = '';
+    for (var i = 1; i <= 5; i++) {
+      stars += '<span class="star-glyph' + (i <= rounded ? ' filled' : '') + '" aria-hidden="true">' + (i <= rounded ? '★' : '☆') + '</span>';
+    }
+    return '<span class="star-row" role="img" aria-label="' + escapeHtml(val.toFixed(1)) + ' out of 5 stars">' + stars + '</span>';
+  }
+
   function validateEmail(email) {
     var trimmed = String(email || '').trim();
     if (!trimmed) return '';
@@ -274,6 +284,7 @@
     copyText: copyText,
     downloadFile: downloadFile,
     validatePhone: validatePhone,
-    validateEmail: validateEmail
+    validateEmail: validateEmail,
+    renderStars: renderStars
   };
 })(window);

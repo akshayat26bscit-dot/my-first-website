@@ -183,7 +183,16 @@
           placeholderContact: '+91 00000 000' + globalNum + ' (Inactive Demo)',
           verified: false,
           isDemo: true,
-          reviews: [],
+          reviews: [
+            {
+              id: 'rev-demo-' + globalNum,
+              authorName: 'Demo Sample Review',
+              rating: 3 + (idx % 3),
+              comment: 'Sample demo feedback only — actual resident reviews will appear here once submitted.',
+              isDemo: true,
+              createdAt: hoursAgo(24 + idx)
+            }
+          ],
           updatedAt: hoursAgo(6 + idx)
         });
         idx += 1;

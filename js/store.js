@@ -97,6 +97,9 @@
           if (!p.placeholderContact || p.placeholderContact.indexOf('Inactive placeholder') === 0) {
             p.placeholderContact = sp.placeholderContact;
           }
+          if ((!Array.isArray(p.reviews) || !p.reviews.length) && Array.isArray(sp.reviews) && sp.reviews.length) {
+            p.reviews = clone(sp.reviews);
+          }
         }
       });
       return {
@@ -456,6 +459,65 @@
       var idx = list.findIndex(function (p) { return p.id === id; });
       if (idx === -1) return false;
       list.splice(idx, 1);
+      persist();
+      return true;
+    },
+
+    getProviderRatingSummary: function (providerOrId) {
+      var p = typeof providerOrId === 'string' ? Store.getProviderById(providerOrId) : providerOrId;
+      var reviews = (p && Array.isArray(p.reviews)) ? p.reviews : [];
+      if (!reviews.length) {
+        return { average: 0, count: 0, demoCount: 0, realCount: 0, isDemoOnly: false };
+      }
+      var demoCount = reviews.filter(function (r) { return Boolean(r.isDemo); }).length;
+      var realCount = reviews.length - demoCount;
+      // Once real resident reviews exist, average real reviews; otherwise show labeled demo average
+      var pool = realCount > 0 ? reviews.filter(function (r) { return !r.isDemo; }) : reviews;
+      var sum = pool.reduce(function (acc, r) { return acc + (Number(r.rating) || 0); }, 0);
+      var avg = Math.round((sum / pool.length) * 10) / 10;
+      return {
+        average: avg,
+        count: pool.length,
+        totalReviews: reviews.length,
+        demoCount: demoCount,
+        realCount: realCount,
+        isDemoOnly: realCount === 0 && demoCount > 0
+      };
+    },
+
+    addProviderReview: function (providerId, payload) {
+      var list = state.providers || [];
+      var p = list.find(function (item) { return item.id === providerId; });
+      if (!p) return { ok: false, error: 'Provider not found.' };
+      var rating = parseInt(payload.rating, 10);
+      if (isNaN(rating) || rating < 1 || rating > 5) {
+        return { ok: false, error: 'Select a rating between 1 and 5 stars.' };
+      }
+      var authorName = String(payload.authorName || '').trim() || 'Community Resident';
+      var comment = String(payload.comment || '').trim();
+      if (!Array.isArray(p.reviews)) p.reviews = [];
+      var review = {
+        id: generateId('rev'),
+        authorName: authorName,
+        authorId: payload.authorId || '',
+        rating: rating,
+        comment: comment,
+        isDemo: false,
+        createdAt: new Date().toISOString()
+      };
+      p.reviews.unshift(review);
+      p.updatedAt = new Date().toISOString();
+      persist();
+      return { ok: true, review: clone(review) };
+    },
+
+    removeProviderReview: function (providerId, reviewId) {
+      var list = state.providers || [];
+      var p = list.find(function (item) { return item.id === providerId; });
+      if (!p || !Array.isArray(p.reviews)) return false;
+      var before = p.reviews.length;
+      p.reviews = p.reviews.filter(function (r) { return r.id !== reviewId; });
+      if (p.reviews.length === before) return false;
       persist();
       return true;
     },
