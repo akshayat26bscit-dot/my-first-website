@@ -71,7 +71,23 @@
   var memUsers = null;
   var memSession = null;
   var memLockout = { count: 0, lockedUntil: 0 };
+  var serverUser = null;
+  var serverUsersCache = [];
   var readyPromise = null;
+
+  function apiOnline() {
+    return Boolean(global.Connecta.API && global.Connecta.API.isOnline());
+  }
+
+  function refreshServerUsers() {
+    if (!apiOnline() || !serverUser || serverUser.role !== 'admin') return Promise.resolve([]);
+    return global.Connecta.API.get('/api/users').then(function (res) {
+      if (res && res.ok && Array.isArray(res.users)) {
+        serverUsersCache = res.users.map(sanitizeUser);
+      }
+      return serverUsersCache;
+    }).catch(function () { return serverUsersCache; });
+  }
 
   function storageOk() {
     try {
@@ -346,41 +362,60 @@
 
   function ensureReady() {
     if (readyPromise) return readyPromise;
-    var existing = readUsers();
-    if (existing && existing.length > 0) {
-      readyPromise = Promise.resolve(true);
-      return readyPromise;
-    }
-    var fixed = global.Connecta.FIXED_LOCATION;
-    var createdAt = new Date().toISOString();
-    readyPromise = Promise.all(
-      DEMO_ACCOUNTS.map(function (acc) {
-        var salt = generateHex(16);
-        return hashPassword(acc.demoPass, salt).then(function (digest) {
-          return {
-            id: acc.id,
-            name: acc.name,
-            email: acc.email,
-            unitRef: acc.unitRef,
-            role: acc.role,
-            locationLabel: fixed ? fixed.label : 'Coimbatore → Senjerimalai',
-            isDemo: true,
-            createdAt: createdAt,
-            passwordAlgo: digest.algo,
-            passwordSalt: digest.salt,
-            passwordHash: digest.hash
-          };
-        });
-      })
-    ).then(function (seeded) {
-      writeUsers(seeded);
-      return true;
+    var probeTask = (global.Connecta.API && global.Connecta.API.probe)
+      ? global.Connecta.API.probe()
+      : Promise.resolve(false);
+
+    readyPromise = probeTask.then(function (online) {
+      if (online) {
+        if (global.Connecta.API.getToken()) {
+          return global.Connecta.API.get('/api/auth/me').then(function (res) {
+            if (res && res.ok && res.user) {
+              serverUser = sanitizeUser(res.user);
+              return refreshServerUsers().then(function () { return true; });
+            }
+            global.Connecta.API.setToken('', false);
+            serverUser = null;
+            return true;
+          }).catch(function () { return true; });
+        }
+        return true;
+      }
+
+      var existing = readUsers();
+      if (existing && existing.length > 0) return true;
+      var fixed = global.Connecta.FIXED_LOCATION;
+      var createdAt = new Date().toISOString();
+      return Promise.all(
+        DEMO_ACCOUNTS.map(function (acc) {
+          var salt = generateHex(16);
+          return hashPassword(acc.demoPass, salt).then(function (digest) {
+            return {
+              id: acc.id,
+              name: acc.name,
+              email: acc.email,
+              unitRef: acc.unitRef,
+              role: acc.role,
+              locationLabel: fixed ? fixed.label : 'Coimbatore → Senjerimalai',
+              isDemo: true,
+              createdAt: createdAt,
+              passwordAlgo: digest.algo,
+              passwordSalt: digest.salt,
+              passwordHash: digest.hash
+            };
+          });
+        })
+      ).then(function (seeded) {
+        writeUsers(seeded);
+        return true;
+      });
     });
     return readyPromise;
   }
 
   /* ---- Public API ---- */
   function getCurrentUser() {
+    if (apiOnline()) return serverUser ? clone(serverUser) : null;
     var session = readSession();
     if (!session) return null;
     var users = readUsers() || [];
@@ -429,6 +464,15 @@
 
   function register(opts) {
     return ensureReady().then(function () {
+      if (apiOnline()) {
+        return global.Connecta.API.post('/api/auth/register', opts).then(function (res) {
+          if (!res || !res.ok) return { ok: false, error: (res && res.error) || 'Registration failed.' };
+          global.Connecta.API.setToken(res.token, true);
+          serverUser = sanitizeUser(res.user);
+          notify();
+          return { ok: true, user: clone(serverUser) };
+        });
+      }
       var name = String(opts.name || '').trim();
       var email = normalizeEmail(opts.email);
       var unitRef = String(opts.unitRef || '').trim();
@@ -476,6 +520,17 @@
 
   function login(emailRaw, passwordRaw, remember) {
     return ensureReady().then(function () {
+      if (apiOnline()) {
+        return global.Connecta.API.post('/api/auth/login', { email: emailRaw, password: passwordRaw }).then(function (res) {
+          if (!res || !res.ok) return { ok: false, error: (res && res.error) || 'Sign in failed.' };
+          global.Connecta.API.setToken(res.token, Boolean(remember));
+          serverUser = sanitizeUser(res.user);
+          return refreshServerUsers().then(function () {
+            notify();
+            return { ok: true, user: clone(serverUser) };
+          });
+        });
+      }
       var lock = readLockout();
       if (lock && lock.lockedUntil && Date.now() < lock.lockedUntil) {
         var waitSec = Math.ceil((lock.lockedUntil - Date.now()) / 1000);
@@ -518,11 +573,26 @@
   }
 
   function logout() {
+    if (apiOnline()) {
+      global.Connecta.API.post('/api/auth/logout', {}).catch(function () {});
+      global.Connecta.API.setToken('', false);
+      serverUser = null;
+      serverUsersCache = [];
+    }
     clearSession();
     notify();
   }
 
   function changePassword(currentPassword, newPassword, confirmPassword) {
+    if (apiOnline()) {
+      return global.Connecta.API.post('/api/auth/change-password', {
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+        confirmPassword: confirmPassword
+      }).then(function (res) {
+        return res && res.ok ? { ok: true } : { ok: false, error: (res && res.error) || 'Could not update password.' };
+      });
+    }
     var sessionUser = getCurrentUser();
     if (!sessionUser) return Promise.resolve({ ok: false, error: 'Not signed in.' });
     if (String(newPassword || '').length < 8) {
@@ -552,6 +622,7 @@
 
   function listUsers() {
     if (!isAdmin()) return [];
+    if (apiOnline()) return clone(serverUsersCache);
     return (readUsers() || []).map(sanitizeUser);
   }
 
@@ -561,6 +632,14 @@
     var current = getCurrentUser();
     if (current && current.id === userId && nextRole !== 'admin') {
       return { ok: false, error: 'You cannot remove your own Administrator role.' };
+    }
+    if (apiOnline()) {
+      var cached = serverUsersCache.find(function (u) { return u.id === userId; });
+      if (cached) cached.role = nextRole;
+      global.Connecta.API.patch('/api/users/' + encodeURIComponent(userId) + '/role', { role: nextRole })
+        .then(function () { return refreshServerUsers(); })
+        .then(function () { notify(); });
+      return { ok: true, user: cached ? clone(cached) : { id: userId, name: 'User', role: nextRole } };
     }
     var users = readUsers() || [];
     var target = users.find(function (u) { return u.id === userId; });
@@ -576,6 +655,13 @@
     var current = getCurrentUser();
     if (current && current.id === userId) {
       return { ok: false, error: 'You cannot delete the currently signed-in account.' };
+    }
+    if (apiOnline()) {
+      serverUsersCache = serverUsersCache.filter(function (u) { return u.id !== userId; });
+      global.Connecta.API.del('/api/users/' + encodeURIComponent(userId))
+        .then(function () { return refreshServerUsers(); })
+        .then(function () { notify(); });
+      return { ok: true };
     }
     var users = readUsers() || [];
     var next = users.filter(function (u) { return u.id !== userId; });

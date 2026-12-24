@@ -11,3 +11,21 @@ Thumbs.db
 *.log
 tmp/
 node_modules/
+
+# Local backend database & runtime files (keep schema/code tracked, never live DB)
+server/*.db
+server/*.db-wal
+server/*.db-shm
+server/__pycache__/
+
+# Android build caches & private signing keystores (NEVER commit private keys)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+android/keystore.properties
+Connecta.apk
+*.idsig
+

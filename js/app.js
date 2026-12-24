@@ -98,9 +98,17 @@
     });
 
     Auth.init().then(function () {
+      updateStorageStatus();
       updateNavBadges();
       syncAuthGate();
       maybeShowTutorial();
+      if (global.Connecta.API && global.Connecta.API.isOnline()) {
+        setInterval(function () {
+          if (Auth.isAuthenticated() && !document.hidden) {
+            Store.syncFromServer(Auth.isAdmin());
+          }
+        }, 12000);
+      }
     });
   }
 
@@ -185,6 +193,10 @@
     if (bottomNavEl) bottomNavEl.hidden = false;
 
     updateAccountChrome(user);
+    updateStorageStatus();
+    if (global.Connecta.API && global.Connecta.API.isOnline()) {
+      Store.syncFromServer(user.role === 'admin');
+    }
     updateNavBadges();
     render();
   }
@@ -325,9 +337,13 @@
   function updateStorageStatus() {
     var statusEl = document.getElementById('sidebar-storage-status');
     if (!statusEl) return;
-    statusEl.textContent = Store.isStorageAvailable()
-      ? 'Offline-ready local storage'
-      : 'Session memory mode';
+    if (global.Connecta.API && global.Connecta.API.isOnline()) {
+      statusEl.textContent = 'Shared SQLite DB (Synced)';
+    } else {
+      statusEl.textContent = Store.isStorageAvailable()
+        ? 'Offline-ready local storage'
+        : 'Session memory mode';
+    }
   }
 
   function updateNotifBadge() {

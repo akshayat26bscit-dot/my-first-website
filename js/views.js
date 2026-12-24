@@ -1058,7 +1058,7 @@
       '<dl class="info-kv-list">' +
       '<div class="info-kv-row"><dt>Community</dt><dd>' + esc(community.name) + '</dd></div>' +
       '<div class="info-kv-row"><dt>Fixed Location</dt><dd>' + esc(community.locationLabel + ' (' + community.pincode + ')') + ' <span class="badge badge-primary">Locked</span></dd></div>' +
-      '<div class="info-kv-row"><dt>Persistence</dt><dd>' + (storageOk ? 'Browser localStorage (Active)' : 'Session memory only') + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Persistence</dt><dd>' + (global.Connecta.API && global.Connecta.API.isOnline() ? 'Shared SQLite Database (Synced)' : (storageOk ? 'Browser localStorage (Offline mode)' : 'Session memory only')) + '</dd></div>' +
       '<div class="info-kv-row"><dt>Storage Key</dt><dd><code>' + esc(Store.STORAGE_KEY) + '</code></dd></div>' +
       '</dl>' +
       '</div>' +

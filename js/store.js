@@ -124,6 +124,17 @@
     }
   }
 
+  var syncingFromServer = false;
+
+  function canSyncApi() {
+    return Boolean(global.Connecta.API && global.Connecta.API.isOnline() && global.Connecta.API.getToken());
+  }
+
+  function pushToServer() {
+    if (syncingFromServer || !canSyncApi()) return;
+    global.Connecta.API.put('/api/state', { state: state }).catch(function () { /* keep local copy */ });
+  }
+
   function persist() {
     if (storageAvailable) {
       try {
@@ -132,6 +143,7 @@
         // Storage quota exceeded or blocked; keep working in memory
       }
     }
+    pushToServer();
     notify();
   }
 
@@ -176,6 +188,32 @@
 
     isStorageAvailable: function () {
       return storageAvailable;
+    },
+
+    syncFromServer: function (isAdminUser) {
+      if (!canSyncApi()) return Promise.resolve(false);
+      return global.Connecta.API.get('/api/state').then(function (res) {
+        if (!res || !res.ok) return false;
+        if (!res.state) {
+          if (isAdminUser) {
+            return global.Connecta.API.put('/api/state', { state: state }).then(function () { return true; });
+          }
+          return false;
+        }
+        syncingFromServer = true;
+        state = Object.assign({}, clone(global.Connecta.SEED_DATA), res.state, {
+          community: enforceFixedLocation(res.state.community)
+        });
+        if (storageAvailable) {
+          try { global.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { /* ignore */ }
+        }
+        syncingFromServer = false;
+        notify();
+        return true;
+      }).catch(function () {
+        syncingFromServer = false;
+        return false;
+      });
     },
 
     subscribe: function (listener) {
