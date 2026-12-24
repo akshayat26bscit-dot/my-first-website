@@ -23,6 +23,10 @@
 
   var VALID_VIEWS = Object.keys(VIEW_LABELS);
 
+  var TUTORIAL_KEY = 'connecta_tutorial_seen_v1';
+  var tutorialOverlayEl;
+  var tutorialStep = 0;
+
   var appState = {
     view: 'home',
     authMode: 'login',
@@ -73,6 +77,7 @@
     topbarViewLabel = document.getElementById('topbar-view-label');
     importInput = document.getElementById('import-file-input');
     authScreenEl = document.getElementById('auth-screen');
+    tutorialOverlayEl = document.getElementById('tutorial-overlay');
     appShellEl = document.querySelector('.app-shell');
     bottomNavEl = document.querySelector('.bottom-nav');
 
@@ -94,6 +99,68 @@
     Auth.init().then(function () {
       updateNavBadges();
       syncAuthGate();
+      maybeShowTutorial();
+    });
+  }
+
+  function hasSeenTutorial() {
+    try {
+      return global.localStorage.getItem(TUTORIAL_KEY) === '1';
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function markTutorialSeen() {
+    try {
+      global.localStorage.setItem(TUTORIAL_KEY, '1');
+    } catch (err) { /* ignore */ }
+  }
+
+  function maybeShowTutorial() {
+    if (!hasSeenTutorial()) {
+      openTutorial(0);
+    }
+  }
+
+  function openTutorial(startIndex) {
+    if (!tutorialOverlayEl) return;
+    tutorialStep = Number(startIndex) || 0;
+    tutorialOverlayEl.hidden = false;
+    renderTutorialStep();
+  }
+
+  function closeTutorial() {
+    if (!tutorialOverlayEl) return;
+    markTutorialSeen();
+    tutorialOverlayEl.hidden = true;
+    tutorialOverlayEl.innerHTML = '';
+  }
+
+  function renderTutorialStep() {
+    if (!tutorialOverlayEl) return;
+    tutorialOverlayEl.innerHTML = Views.renderTutorialCard(tutorialStep);
+    UI.hydrateIcons(tutorialOverlayEl);
+
+    var skipBtn = document.getElementById('tut-skip-btn');
+    var startBtn = document.getElementById('tut-start-btn');
+    var nextBtn = document.getElementById('tut-next-btn');
+    var prevBtn = document.getElementById('tut-prev-btn');
+    if (skipBtn) skipBtn.addEventListener('click', closeTutorial);
+    if (startBtn) startBtn.addEventListener('click', closeTutorial);
+    if (nextBtn) nextBtn.addEventListener('click', function () {
+      tutorialStep = Math.min(Views.TUTORIAL_STEPS.length - 1, tutorialStep + 1);
+      renderTutorialStep();
+    });
+    if (prevBtn) prevBtn.addEventListener('click', function () {
+      tutorialStep = Math.max(0, tutorialStep - 1);
+      renderTutorialStep();
+    });
+    tutorialOverlayEl.querySelectorAll('[data-tut-step]').forEach(function (dot) {
+      dot.addEventListener('click', function () {
+        tutorialStep = parseInt(dot.getAttribute('data-tut-step'), 10) || 0;
+        renderTutorialStep();
+      });
     });
   }
 
@@ -822,6 +889,9 @@
           break;
         }
         Views.openManageIssueModal(id);
+        break;
+      case 'open-tutorial':
+        openTutorial(0);
         break;
       case 'ann-cat':
         appState.announcementCategory = trigger.getAttribute('data-category') || 'all';

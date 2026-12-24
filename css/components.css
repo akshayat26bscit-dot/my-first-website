@@ -2422,6 +2422,106 @@ textarea.form-control {
   line-height: 1.1;
 }
 
+/* ======================== FIRST-TIME TUTORIAL (Prompt 23) ======================== */
+.tutorial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  padding: var(--space-4);
+  background: rgba(11, 37, 69, 0.72);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+}
+
+.tutorial-card {
+  width: 100%;
+  max-width: 520px;
+  background: var(--bg-surface);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 28px 64px rgba(11, 37, 69, 0.34);
+  animation: modal-in var(--dur-mid) var(--ease);
+}
+
+.tutorial-banner {
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  background: var(--hero-gradient);
+  color: #ffffff;
+  text-align: center;
+  position: relative;
+}
+
+.tutorial-icon-circle {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto var(--space-3);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  display: grid;
+  place-items: center;
+}
+
+.tutorial-icon-circle svg {
+  width: 30px;
+  height: 30px;
+}
+
+.tutorial-body {
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.tutorial-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.tutorial-desc {
+  margin: var(--space-2) auto 0;
+  max-width: 44ch;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.tutorial-dots {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin: var(--space-5) 0 var(--space-4);
+}
+
+.tutorial-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  border: none;
+  padding: 0;
+  background: #cbd5e1;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease);
+}
+
+.tutorial-dot.active {
+  width: 24px;
+  background: var(--primary);
+}
+
+.tutorial-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--border);
+  background: var(--bg-canvas);
+}
+
 .rental-grid {
   display: grid;
   grid-template-columns: 1fr;

@@ -2887,6 +2887,83 @@
     });
   }
 
+  /* ======================== FIRST-TIME WELCOME TUTORIAL (Prompt 23) ======================== */
+  var TUTORIAL_STEPS = [
+    {
+      icon: 'home',
+      badge: 'Step 1 of 6 · Welcome',
+      title: 'Welcome to Connecta',
+      description: 'Your residential community management app permanently configured for Coimbatore → Senjerimalai (641665). Everything is organized in one clean, mobile-friendly place.'
+    },
+    {
+      icon: 'building',
+      badge: 'Step 2 of 6 · Buildings & Directory',
+      title: 'Apartments, Rentals & Directory',
+      description: 'Browse 3 apartment buildings (30 flats: 19 sold, 11 unsold), the separate Rental Building (6 houses: 3 occupied, 3 vacant), and the 22-entry Community Directory. Resident phone numbers stay strictly private.'
+    },
+    {
+      icon: 'phone',
+      badge: 'Step 3 of 6 · Verified Calling',
+      title: 'Call Portal & 36 Service Providers',
+      description: 'Explore 7 service categories, demo profiles, and 5-star ratings. Residents can call only service providers whose phone numbers have been verified by an Administrator.'
+    },
+    {
+      icon: 'clipboard',
+      badge: 'Step 4 of 6 · Issues & Tracking',
+      title: 'Report & Track Complaints',
+      description: 'Report plumbing, electrical, water, cleaning, security, road, or maintenance issues with optional photos. Receive a unique Complaint ID and track all 5 resolution steps with live alerts.'
+    },
+    {
+      icon: 'megaphone',
+      badge: 'Step 5 of 6 · Notices',
+      title: 'Community Announcements',
+      description: 'Read official updates on water interruptions, electricity schedules, cleaning drives, maintenance notices, and monthly meetings published by authorized Administrators.'
+    },
+    {
+      icon: 'shield',
+      badge: 'Step 6 of 6 · Safety',
+      title: 'Emergency Help (112)',
+      description: 'Get instant one-tap access to India\'s unified 112 helpline, Ambulance (108), Fire & Rescue (101), and Police (100), plus one-tap address copying for fast dispatch.'
+    }
+  ];
+
+  function renderTutorialCard(stepIndex) {
+    var total = TUTORIAL_STEPS.length;
+    var idx = Math.max(0, Math.min(total - 1, Number(stepIndex) || 0));
+    var step = TUTORIAL_STEPS[idx];
+    var isFirst = idx === 0;
+    var isLast = idx === total - 1;
+
+    var dotsHtml = TUTORIAL_STEPS.map(function (_, i) {
+      return '<button type="button" class="tutorial-dot' + (i === idx ? ' active' : '') + '" data-tut-step="' + i + '" aria-label="Go to step ' + (i + 1) + '"></button>';
+    }).join('');
+
+    return (
+      '<div class="tutorial-card">' +
+      '<div class="tutorial-banner">' +
+      '<div class="hero-eyebrow" style="margin-bottom:14px;">' + esc(step.badge) + '</div>' +
+      '<div class="tutorial-icon-circle">' + UI.icon(step.icon) + '</div>' +
+      '<div style="font-size:var(--text-xs);color:#dbeafe;font-weight:600;">Coimbatore → Senjerimalai · Connecta</div>' +
+      '</div>' +
+      '<div class="tutorial-body">' +
+      '<h2 class="tutorial-title" id="tut-step-title">' + esc(step.title) + '</h2>' +
+      '<p class="tutorial-desc">' + esc(step.description) + '</p>' +
+      '<div class="tutorial-dots" role="group" aria-label="Tutorial steps">' + dotsHtml + '</div>' +
+      '</div>' +
+      '<div class="tutorial-footer">' +
+      '<button type="button" class="btn btn-ghost btn-sm" id="tut-skip-btn">Skip</button>' +
+      '<div style="display:flex;gap:8px;">' +
+      (!isFirst ? '<button type="button" class="btn btn-secondary btn-sm" id="tut-prev-btn">Back</button>' : '') +
+      (isLast
+        ? '<button type="button" class="btn btn-primary btn-sm" id="tut-start-btn">Get Started</button>'
+        : '<button type="button" class="btn btn-primary btn-sm" id="tut-next-btn">Next →</button>' +
+          '<button type="button" class="btn btn-accent btn-sm" id="tut-start-btn">Get Started</button>') +
+      '</div>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
   global.Connecta.Views = {
     renderHome: renderHome,
     renderResidents: renderResidents,
@@ -2896,6 +2973,8 @@
     renderIssues: renderIssues,
     renderAnnouncements: renderAnnouncements,
     openAnnouncementForm: openAnnouncementForm,
+    TUTORIAL_STEPS: TUTORIAL_STEPS,
+    renderTutorialCard: renderTutorialCard,
     openManageIssueModal: openManageIssueModal,
     openNotificationsModal: openNotificationsModal,
     openFlatModal: openFlatModal,
