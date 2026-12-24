@@ -1,51 +1,55 @@
-/* Connecta – Design Tokens
- * Warm South-Indian courtyard palette: ivory stone canvas, peacock teal primary, terracotta accent.
+/* Connecta – Design Tokens (Prompt 2: Modern Blue & White Theme)
+ * Clean white surfaces, crisp cool-slate dividers, royal blue & sky azure accents with smooth gradients.
  */
 
 :root {
   /* Surfaces */
-  --bg-canvas: #f7f4ee;
+  --bg-canvas: #f4f7fb;
   --bg-surface: #ffffff;
-  --bg-subtle: #f0ece3;
-  --bg-hover: #ebe5d8;
-  --bg-sidebar: #123631;
-  --bg-sidebar-hover: rgba(255, 255, 255, 0.08);
-  --bg-sidebar-active: rgba(255, 255, 255, 0.14);
+  --bg-subtle: #edf2f9;
+  --bg-hover: #e2ebf7;
+  --bg-sidebar: linear-gradient(180deg, #0b2545 0%, #10325d 58%, #134074 100%);
+  --bg-sidebar-hover: rgba(255, 255, 255, 0.09);
+  --bg-sidebar-active: rgba(56, 189, 248, 0.2);
 
   /* Brand & Accents */
-  --primary: #0f5c52;
-  --primary-hover: #0a463e;
-  --primary-soft: #e3f0ed;
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-soft: #e8f0fe;
   --primary-text: #ffffff;
+  --primary-gradient: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
 
-  --accent: #c8623a;
-  --accent-hover: #a84e2b;
-  --accent-soft: #f9e9e2;
+  --accent: #0284c7;
+  --accent-hover: #0369a1;
+  --accent-soft: #e0f2fe;
+  --accent-gradient: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
 
-  --danger: #b42318;
-  --danger-soft: #fee4e2;
-  --warning: #b54708;
-  --warning-soft: #fef0c7;
-  --success: #067647;
-  --success-soft: #dcfae6;
-  --info: #175cd3;
-  --info-soft: #e0edff;
+  --hero-gradient: linear-gradient(135deg, #0b2545 0%, #1d4ed8 55%, #0284c7 100%);
+
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --success: #047857;
+  --success-soft: #d1fae5;
+  --info: #1d4ed8;
+  --info-soft: #dbeafe;
 
   /* Typography colors */
-  --text-primary: #1b2623;
-  --text-secondary: #53625d;
-  --text-muted: #6c7a75;
-  --text-inverse: #f5f7f6;
-  --text-inverse-muted: #b7cbc5;
+  --text-primary: #0f1f38;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-inverse: #f8fbff;
+  --text-inverse-muted: #bfdbfe;
 
   /* Borders & Dividers */
-  --border: #e3ddd1;
-  --border-strong: #cfc7b6;
-  --focus-ring: rgba(15, 92, 82, 0.28);
+  --border: #dbe4f0;
+  --border-strong: #c4d2e4;
+  --focus-ring: rgba(29, 78, 216, 0.24);
 
   /* Typography */
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   /* Type Scale */
   --text-xs: 0.75rem;
@@ -65,23 +69,24 @@
   --space-8: 2rem;
 
   /* Layout */
-  --sidebar-width: 256px;
-  --topbar-height: 68px;
-  --bottom-nav-height: 66px;
+  --sidebar-width: 262px;
+  --topbar-height: 70px;
+  --bottom-nav-height: 68px;
 
   /* Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 9px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --radius-pill: 999px;
 
   /* Elevation */
-  --shadow-sm: 0 1px 2px rgba(27, 38, 35, 0.05);
-  --shadow-md: 0 6px 18px rgba(27, 38, 35, 0.07);
-  --shadow-lg: 0 18px 42px rgba(18, 54, 49, 0.16);
+  --shadow-sm: 0 1px 3px rgba(15, 31, 56, 0.05), 0 1px 2px rgba(15, 31, 56, 0.03);
+  --shadow-md: 0 8px 22px rgba(15, 31, 56, 0.08);
+  --shadow-lg: 0 22px 48px rgba(11, 37, 69, 0.2);
+  --shadow-btn: 0 4px 12px rgba(29, 78, 216, 0.26);
 
   /* Motion */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur-fast: 140ms;
-  --dur-mid: 220ms;
+  --dur-fast: 150ms;
+  --dur-mid: 240ms;
 }
