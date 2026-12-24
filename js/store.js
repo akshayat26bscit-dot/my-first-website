@@ -584,8 +584,129 @@
         updatedAt: now
       };
       state.issues.unshift(record);
+      if (!Array.isArray(state.notifications)) state.notifications = [];
+      state.notifications.unshift({
+        id: generateId('ntf'),
+        targetRole: 'coordinator',
+        targetUserId: '',
+        type: 'new-issue',
+        complaintId: record.complaintId,
+        issueId: record.id,
+        title: 'New Issue: ' + record.complaintId,
+        message: record.category + ' (' + record.priority + ') — ' + record.title + (record.locationRef ? ' at ' + record.locationRef : ''),
+        readBy: [],
+        createdAt: now
+      });
       persist();
       return clone(record);
+    },
+
+    updateIssue: function (id, patch, actorName) {
+      var list = state.issues || [];
+      var idx = list.findIndex(function (item) { return item.id === id; });
+      if (idx === -1) return null;
+      var cur = list[idx];
+      var allowedStatuses = ['Submitted', 'Under Review', 'Provider Assigned', 'In Progress', 'Resolved'];
+      var nextStatus = patch.status && allowedStatuses.indexOf(patch.status) !== -1 ? patch.status : cur.status;
+      var providerId = patch.assignedProviderId != null ? String(patch.assignedProviderId) : cur.assignedProviderId;
+      var providerName = cur.assignedProviderName;
+      if (patch.assignedProviderId !== undefined) {
+        if (!providerId) {
+          providerName = '';
+        } else {
+          var prv = (state.providers || []).find(function (p) { return p.id === providerId; });
+          providerName = prv ? prv.name + ' (' + prv.code + ')' : String(patch.assignedProviderName || '');
+          if (nextStatus === 'Submitted' || nextStatus === 'Under Review') {
+            nextStatus = 'Provider Assigned';
+          }
+        }
+      }
+
+      var now = new Date().toISOString();
+      var note = String(patch.note || '').trim();
+      var statusChanged = nextStatus !== cur.status;
+      var providerChanged = providerId !== cur.assignedProviderId;
+
+      if (!Array.isArray(cur.history)) cur.history = [];
+      var histNote = note || (providerChanged && providerName ? 'Assigned to ' + providerName : 'Status updated to ' + nextStatus);
+      if (statusChanged || providerChanged || note) {
+        cur.history.push({
+          status: nextStatus,
+          note: histNote,
+          by: String(actorName || 'Coordinator'),
+          at: now
+        });
+      }
+
+      cur.status = nextStatus;
+      cur.assignedProviderId = providerId;
+      cur.assignedProviderName = providerName;
+      cur.updatedAt = now;
+
+      if (statusChanged || providerChanged) {
+        if (!Array.isArray(state.notifications)) state.notifications = [];
+        state.notifications.unshift({
+          id: generateId('ntf'),
+          targetRole: '',
+          targetUserId: cur.reportedById || '',
+          type: 'status-update',
+          complaintId: cur.complaintId,
+          issueId: cur.id,
+          title: 'Update on ' + cur.complaintId + ': ' + nextStatus,
+          message: histNote,
+          readBy: [],
+          createdAt: now
+        });
+      }
+
+      persist();
+      return clone(cur);
+    },
+
+    getNotificationsForUser: function (user) {
+      if (!user) return [];
+      var isCoord = user.role === 'coordinator' || user.role === 'admin';
+      return clone(
+        (state.notifications || []).filter(function (n) {
+          if (n.targetUserId && n.targetUserId === user.id) return true;
+          if (n.targetRole === 'coordinator' && isCoord) return true;
+          return false;
+        }).map(function (n) {
+          var readBy = Array.isArray(n.readBy) ? n.readBy : [];
+          return Object.assign({}, n, { isRead: readBy.indexOf(user.id) !== -1 });
+        })
+      );
+    },
+
+    getUnreadNotificationCount: function (user) {
+      return Store.getNotificationsForUser(user).filter(function (n) { return !n.isRead; }).length;
+    },
+
+    markNotificationRead: function (notificationId, userId) {
+      if (!userId) return;
+      var n = (state.notifications || []).find(function (item) { return item.id === notificationId; });
+      if (!n) return;
+      if (!Array.isArray(n.readBy)) n.readBy = [];
+      if (n.readBy.indexOf(userId) === -1) {
+        n.readBy.push(userId);
+        persist();
+      }
+    },
+
+    markAllNotificationsRead: function (user) {
+      if (!user) return;
+      var changed = false;
+      var isCoord = user.role === 'coordinator' || user.role === 'admin';
+      (state.notifications || []).forEach(function (n) {
+        var relevant = (n.targetUserId && n.targetUserId === user.id) || (n.targetRole === 'coordinator' && isCoord);
+        if (!relevant) return;
+        if (!Array.isArray(n.readBy)) n.readBy = [];
+        if (n.readBy.indexOf(user.id) === -1) {
+          n.readBy.push(user.id);
+          changed = true;
+        }
+      });
+      if (changed) persist();
     },
 
     getStats: function () {

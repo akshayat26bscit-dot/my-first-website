@@ -2401,6 +2401,7 @@
     'Other'
   ];
   var ISSUE_PRIORITIES = ['Low', 'Medium', 'High', 'Urgent'];
+  var ISSUE_STATUSES = ['Submitted', 'Under Review', 'Provider Assigned', 'In Progress', 'Resolved'];
 
   function issuePriorityBadge(priority) {
     if (priority === 'Urgent') return 'badge-danger';
@@ -2418,10 +2419,14 @@
   }
 
   /* ======================== ISSUE PORTAL (Prompt 18) ======================== */
-  function renderIssues() {
+  function renderIssues(statusFilter) {
     var user = Auth ? Auth.getCurrentUser() : null;
     var isCoord = Boolean(Auth && Auth.isCoordinatorOrAdmin());
-    var issues = Store.getIssues(isCoord ? {} : { reportedById: user ? user.id : '__none__' });
+    var activeStatus = statusFilter || 'all';
+    var issues = Store.getIssues(Object.assign(
+      { status: activeStatus },
+      isCoord ? {} : { reportedById: user ? user.id : '__none__' }
+    ));
 
     var catOpts = ISSUE_CATEGORIES.map(function (c) {
       return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
@@ -2429,6 +2434,15 @@
     var priOpts = ISSUE_PRIORITIES.map(function (p) {
       return '<option value="' + esc(p) + '"' + (p === 'Medium' ? ' selected' : '') + '>' + esc(p) + '</option>';
     }).join('');
+
+    var statusFilterHtml = isCoord
+      ? '<div class="pill-row" role="group" aria-label="Filter complaints by status">' +
+        '<button type="button" class="filter-pill ' + (activeStatus === 'all' ? 'active' : '') + '" data-action="issue-status-filter" data-status="all">All</button>' +
+        ISSUE_STATUSES.map(function (st) {
+          return '<button type="button" class="filter-pill ' + (activeStatus === st ? 'active' : '') + '" data-action="issue-status-filter" data-status="' + esc(st) + '">' + esc(st) + '</button>';
+        }).join('') +
+        '</div>'
+      : '';
 
     var listHtml = issues.length
       ? '<div class="card-grid">' +
@@ -2450,7 +2464,16 @@
             (item.photoDataUrl ? '<img class="issue-photo-thumb" src="' + esc(item.photoDataUrl) + '" alt="Uploaded issue photo">' : '') +
             '<div class="entity-details">' +
             '<div class="detail-line">' + UI.icon('user') + '<span>Reported by ' + esc(item.reportedByName) + '</span></div>' +
+            (item.assignedProviderName ? '<div class="detail-line">' + UI.icon('wrench') + '<span>Assigned: ' + esc(item.assignedProviderName) + '</span></div>' : '') +
             '<div class="detail-line">' + UI.icon('clock') + '<span>' + esc(UI.formatRelativeTime(item.updatedAt)) + '</span></div>' +
+            '</div>' +
+            '<div class="entity-footer">' +
+            '<div class="card-action-group">' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-action="copy" data-value="' + esc(item.complaintId) + '" data-label="Complaint ID">' + UI.icon('copy') + ' Copy ID</button>' +
+            (isCoord
+              ? '<button type="button" class="btn btn-primary btn-sm" data-action="manage-issue" data-id="' + esc(item.id) + '">Review &amp; Assign</button>'
+              : '') +
+            '</div>' +
             '</div>' +
             '</article>'
           );
@@ -2493,9 +2516,118 @@
 
       '<section>' +
       '<h2 class="search-section-title" style="margin-bottom:var(--space-3);">' + UI.icon('clipboard') + ' ' + (isCoord ? 'All Community Issues (' : 'Your Reported Issues (') + issues.length + ')</h2>' +
+      statusFilterHtml +
       listHtml +
       '</section>'
     );
+  }
+
+  function openManageIssueModal(issueId) {
+    if (!Auth || !Auth.isCoordinatorOrAdmin()) {
+      UI.showToast('Only Owners / Coordinators or Administrators can manage complaints.', 'error');
+      return;
+    }
+    var item = Store.getIssueById(issueId);
+    if (!item) return;
+    var providers = Store.getProviders({});
+    // Put matching category providers first for quick assignment
+    providers.sort(function (a, b) {
+      var am = a.category.toLowerCase() === item.category.toLowerCase() ? 0 : 1;
+      var bm = b.category.toLowerCase() === item.category.toLowerCase() ? 0 : 1;
+      return am - bm || a.category.localeCompare(b.category) || a.name.localeCompare(b.name);
+    });
+
+    var prvOpts = '<option value="">— Unassigned —</option>' +
+      providers.map(function (p) {
+        return '<option value="' + esc(p.id) + '"' + (p.id === item.assignedProviderId ? ' selected' : '') + '>' +
+          esc(p.name + ' [' + p.category + ' · ' + p.code + ']' + (UI.isVerifiedProvider(p) ? ' ✓' : ' (Demo)')) +
+          '</option>';
+      }).join('');
+
+    var statusOpts = ISSUE_STATUSES.map(function (st) {
+      return '<option value="' + esc(st) + '"' + (st === item.status ? ' selected' : '') + '>' + esc(st) + '</option>';
+    }).join('');
+
+    var histHtml = (item.history || []).map(function (h) {
+      return '<div class="timeline-item"><strong>' + esc(h.status) + '</strong> · ' + esc(h.note) + ' <span style="color:var(--text-muted);">(' + esc(UI.formatRelativeTime(h.at)) + ')</span></div>';
+    }).join('');
+
+    var html =
+      '<div class="badge-row" style="margin-bottom:10px;">' +
+      '<span class="complaint-id-chip">' + esc(item.complaintId) + '</span>' +
+      '<span class="badge ' + issuePriorityBadge(item.priority) + '">' + esc(item.priority) + '</span>' +
+      '<span class="badge badge-info">' + esc(item.category) + '</span>' +
+      '</div>' +
+      '<h3 style="margin:0 0 4px;">' + esc(item.title) + '</h3>' +
+      '<p style="margin:0 0 12px;font-size:var(--text-xs);color:var(--text-secondary);">' + esc(item.description) + '</p>' +
+      (item.photoDataUrl ? '<img class="issue-photo-thumb" style="margin-bottom:12px;" src="' + esc(item.photoDataUrl) + '" alt="Issue photo">' : '') +
+      '<form id="manage-issue-form" novalidate>' +
+      '<div class="form-grid form-grid-2">' +
+      '<div class="form-field"><label class="form-label" for="mi-status">Complaint Status</label><select id="mi-status" class="form-control">' + statusOpts + '</select></div>' +
+      '<div class="form-field"><label class="form-label" for="mi-provider">Assign Service Provider</label><select id="mi-provider" class="form-control">' + prvOpts + '</select></div>' +
+      '<div class="form-field full"><label class="form-label" for="mi-note">Coordinator Update Note (Notifies Resident)</label><textarea id="mi-note" class="form-control" placeholder="e.g., Plumber scheduled for tomorrow 10:00 AM"></textarea></div>' +
+      '</div>' +
+      '<div style="margin-top:14px;"><div class="form-label">Timeline History</div><div class="timeline-list">' + histHtml + '</div></div>' +
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>' +
+      '<button type="submit" class="btn btn-primary">Save Update &amp; Notify Resident</button>' +
+      '</div>' +
+      '</form>';
+
+    UI.openModal('Review Complaint · ' + item.complaintId, html, function (body) {
+      body.querySelector('[data-form-cancel]').addEventListener('click', UI.closeModal);
+      body.querySelector('#manage-issue-form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var user = Auth.getCurrentUser();
+        Store.updateIssue(item.id, {
+          status: body.querySelector('#mi-status').value,
+          assignedProviderId: body.querySelector('#mi-provider').value,
+          note: body.querySelector('#mi-note').value.trim()
+        }, user ? user.name : 'Coordinator');
+        UI.closeModal();
+        UI.showToast('Updated ' + item.complaintId + ' & notified resident', 'success');
+      });
+    });
+  }
+
+  function openNotificationsModal() {
+    var user = Auth ? Auth.getCurrentUser() : null;
+    if (!user) return;
+    var items = Store.getNotificationsForUser(user);
+    var listHtml = items.length
+      ? '<div class="notif-list">' +
+        items.map(function (n) {
+          return (
+            '<div class="notif-item' + (n.isRead ? '' : ' unread') + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+            '<div class="notif-title">' + esc(n.title) + (n.isRead ? '' : ' <span class="badge badge-primary">New</span>') + '</div>' +
+            '<span style="font-size:0.68rem;color:var(--text-muted);">' + esc(UI.formatRelativeTime(n.createdAt)) + '</span>' +
+            '</div>' +
+            '<div class="notif-msg">' + esc(n.message) + '</div>' +
+            '</div>'
+          );
+        }).join('') +
+        '</div>'
+      : '<p style="font-size:var(--text-sm);color:var(--text-muted);margin:0;">No notifications yet. New complaints (for Coordinators/Admins) and status updates (for Residents) will appear here.</p>';
+
+    var html =
+      listHtml +
+      '<div class="form-footer">' +
+      (items.some(function (n) { return !n.isRead; }) ? '<button type="button" class="btn btn-primary btn-sm" id="notif-mark-all">Mark All Read</button>' : '') +
+      '<button type="button" class="btn btn-secondary btn-sm" id="notif-close">Close</button>' +
+      '</div>';
+
+    UI.openModal('Notifications', html, function (body) {
+      var markAll = body.querySelector('#notif-mark-all');
+      if (markAll) {
+        markAll.addEventListener('click', function () {
+          Store.markAllNotificationsRead(user);
+          UI.closeModal();
+          UI.showToast('All notifications marked read', 'info');
+        });
+      }
+      body.querySelector('#notif-close').addEventListener('click', UI.closeModal);
+    });
   }
 
   global.Connecta.Views = {
@@ -2505,6 +2637,8 @@
     renderRentals: renderRentals,
     renderCallPortal: renderCallPortal,
     renderIssues: renderIssues,
+    openManageIssueModal: openManageIssueModal,
+    openNotificationsModal: openNotificationsModal,
     openFlatModal: openFlatModal,
     openFlatEditForm: openFlatEditForm,
     openRentalHouseModal: openRentalHouseModal,

@@ -28,6 +28,7 @@
     globalQuery: '',
     aptBuildingFilter: 'all',
     callPortalCategoryId: 'all',
+    issueStatusFilter: 'all',
     residentFilters: {
       dirQuery: '',
       dirBuilding: 'all',
@@ -258,6 +259,15 @@
       : 'Session memory mode';
   }
 
+  function updateNotifBadge() {
+    var badge = document.getElementById('topbar-notif-count');
+    if (!badge) return;
+    var user = Auth.getCurrentUser();
+    var count = user ? Store.getUnreadNotificationCount(user) : 0;
+    badge.textContent = String(count > 99 ? '99+' : count);
+    badge.hidden = count === 0;
+  }
+
   function updateNavBadges() {
     var stats = Store.getStats();
     setText('nav-count-residents', stats.directoryCount);
@@ -268,6 +278,7 @@
     setText('nav-count-services', stats.providersCount);
     setText('nav-count-issues', stats.issuesCount);
     setText('nav-count-emergency', stats.emergencyCount);
+    updateNotifBadge();
   }
 
   function setText(id, val) {
@@ -319,7 +330,7 @@
     } else if (appState.view === 'services') {
       html = Views.renderServices(appState.serviceFilters);
     } else if (appState.view === 'issues') {
-      html = Views.renderIssues();
+      html = Views.renderIssues(appState.issueStatusFilter);
     } else if (appState.view === 'emergency') {
       html = Views.renderEmergency(appState.emergencyFilters);
     } else if (appState.view === 'manage') {
@@ -514,6 +525,14 @@
       render();
     });
     globalSearchClear.addEventListener('click', clearGlobalSearch);
+
+    // Topbar notification button
+    var notifBtn = document.getElementById('topbar-notif-btn');
+    if (notifBtn) {
+      notifBtn.addEventListener('click', function () {
+        Views.openNotificationsModal();
+      });
+    }
 
     // Topbar account button
     var accountBtn = document.getElementById('topbar-account-btn');
@@ -763,6 +782,17 @@
         }
         break;
       }
+      case 'issue-status-filter':
+        appState.issueStatusFilter = trigger.getAttribute('data-status') || 'all';
+        render();
+        break;
+      case 'manage-issue':
+        if (!Auth.isCoordinatorOrAdmin()) {
+          UI.showToast('Only Owners / Coordinators or Administrators can manage complaints.', 'error');
+          break;
+        }
+        Views.openManageIssueModal(id);
+        break;
       case 'service-cat':
         appState.serviceFilters.category = trigger.getAttribute('data-category') || 'all';
         render();
