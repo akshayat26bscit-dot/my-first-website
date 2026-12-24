@@ -162,7 +162,100 @@
   }
 
   /* ======================== RESIDENTS DIRECTORY ======================== */
+  /* ======================== COMMUNITY DIRECTORY (Prompt 10) ======================== */
+  function renderDirectoryEntryCard(entry) {
+    var isOwner = entry.residentType === 'Apartment Owner';
+    var nameDisplay = entry.displayName || 'Pending admin entry';
+    var actionType = entry.sourceType === 'flat' ? 'view-flat' : 'view-rental';
+    var editType = entry.sourceType === 'flat' ? 'edit-flat' : 'edit-rental';
+    return (
+      '<article class="entity-card">' +
+      '<div class="entity-head">' +
+      '<div class="avatar ' + (isOwner ? 'avatar-navy' : 'avatar-sky') + '">' + esc(entry.unitCode.slice(0, 2)) + '</div>' +
+      '<div class="entity-title-block">' +
+      '<h3 class="entity-name">' + esc(nameDisplay) + '</h3>' +
+      '<div class="entity-sub">' + esc(entry.buildingName + ' · ' + entry.unitNumber + ' (' + entry.unitCode + ')') + '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="badge-row">' +
+      '<span class="badge ' + (isOwner ? 'badge-primary' : 'badge-info') + '">' + esc(entry.residentType) + '</span>' +
+      '<span class="badge badge-neutral">' + esc(entry.floorLabel) + '</span>' +
+      (entry.displayName ? '<span class="badge badge-success">Recorded</span>' : '<span class="badge badge-warning">Pending Entry</span>') +
+      '</div>' +
+      '<div class="entity-details">' +
+      '<div class="detail-line">' + UI.icon('building') + '<span>' + esc(entry.buildingName + ' · ' + entry.unitNumber) + '</span></div>' +
+      '<div class="detail-line">' + UI.icon('users') + '<span>' + (entry.familyMembers ? entry.familyMembers + ' member(s)' : 'Members not recorded') + '</span></div>' +
+      '<div class="detail-line">' + UI.icon('lock') + '<span>Personal phone hidden for privacy</span></div>' +
+      '</div>' +
+      '<div class="entity-footer">' +
+      '<button type="button" class="btn btn-secondary btn-sm" data-action="' + actionType + '" data-id="' + esc(entry.id) + '">View Permitted Details</button>' +
+      (canAdmin()
+        ? '<button type="button" class="icon-btn" title="Edit record" aria-label="Edit ' + esc(entry.unitCode) + '" data-action="' + editType + '" data-id="' + esc(entry.id) + '">' + UI.icon('edit') + '</button>'
+        : '') +
+      '</div>' +
+      '</article>'
+    );
+  }
+
   function renderResidents(filters) {
+    var dirAll = Store.getCommunityDirectory({});
+    var dirOwnerCount = dirAll.filter(function (e) { return e.residentType === 'Apartment Owner'; }).length;
+    var dirRentalCount = dirAll.filter(function (e) { return e.residentType === 'Rented Family'; }).length;
+    var dirFiltered = Store.getCommunityDirectory({
+      query: filters.dirQuery || '',
+      building: filters.dirBuilding || 'all',
+      residentType: filters.dirType || 'all'
+    });
+    var dirViewMode = filters.dirViewMode || 'grid';
+
+    var dirBuildingOpts =
+      '<option value="all"' + ((filters.dirBuilding || 'all') === 'all' ? ' selected' : '') + '>All Buildings</option>' +
+      Store.getBuildings().map(function (b) {
+        return '<option value="' + esc(b.id) + '"' + (filters.dirBuilding === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>';
+      }).join('') +
+      '<option value="rnt-bld-1"' + (filters.dirBuilding === 'rnt-bld-1' ? ' selected' : '') + '>Rental Building</option>';
+
+    var dirTypeOpts =
+      '<option value="all"' + ((filters.dirType || 'all') === 'all' ? ' selected' : '') + '>All Resident Types</option>' +
+      '<option value="Apartment Owner"' + (filters.dirType === 'Apartment Owner' ? ' selected' : '') + '>Apartment Owners (' + dirOwnerCount + ')</option>' +
+      '<option value="Rented Family"' + (filters.dirType === 'Rented Family' ? ' selected' : '') + '>Rented Families (' + dirRentalCount + ')</option>';
+
+    var dirBodyHtml = '';
+    if (!dirFiltered.length) {
+      dirBodyHtml =
+        '<div class="empty-state">' +
+        '<div class="empty-icon">' + UI.icon('users') + '</div>' +
+        '<h3 class="empty-title">No matching community directory entries</h3>' +
+        '<p class="empty-desc">Clear the directory filters to view all 19 apartment owners and 3 rented families.</p>' +
+        '</div>';
+    } else if (dirViewMode === 'table') {
+      dirBodyHtml =
+        '<div class="table-wrap"><table class="data-table">' +
+        '<thead><tr><th>Unit</th><th>Building</th><th>Flat / House</th><th>Resident Name</th><th>Type</th><th>Actions</th></tr></thead>' +
+        '<tbody>' +
+        dirFiltered.map(function (e) {
+          var isOwner = e.residentType === 'Apartment Owner';
+          var viewAct = e.sourceType === 'flat' ? 'view-flat' : 'view-rental';
+          var editAct = e.sourceType === 'flat' ? 'edit-flat' : 'edit-rental';
+          return (
+            '<tr>' +
+            '<td><strong>' + esc(e.unitCode) + '</strong></td>' +
+            '<td>' + esc(e.buildingName) + '</td>' +
+            '<td>' + esc(e.unitNumber) + '</td>' +
+            '<td>' + esc(e.displayName || 'Pending admin entry') + '</td>' +
+            '<td><span class="badge ' + (isOwner ? 'badge-primary' : 'badge-info') + '">' + esc(e.residentType) + '</span></td>' +
+            '<td><div class="card-action-group">' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-action="' + viewAct + '" data-id="' + esc(e.id) + '">View</button>' +
+            (canAdmin() ? '<button type="button" class="icon-btn" title="Edit" aria-label="Edit ' + esc(e.unitCode) + '" data-action="' + editAct + '" data-id="' + esc(e.id) + '">' + UI.icon('edit') + '</button>' : '') +
+            '</div></td>' +
+            '</tr>'
+          );
+        }).join('') +
+        '</tbody></table></div>';
+    } else {
+      dirBodyHtml = '<div class="card-grid">' + dirFiltered.map(renderDirectoryEntryCard).join('') + '</div>';
+    }
+
     var streets = Store.getStreetNames();
     var list = Store.filterResidents(filters);
     var totalCount = Store.getStats().residentsCount;
@@ -267,8 +360,8 @@
     return (
       '<div class="page-header">' +
       '<div>' +
-      '<h1 class="page-title">Residents Directory</h1>' +
-      '<p class="page-subtitle">Senjerimalai households, contact details, family counts, and committee roles.</p>' +
+      '<h1 class="page-title">Community Directory</h1>' +
+      '<p class="page-subtitle">Official permitted directory for the ' + dirOwnerCount + ' apartment owners and ' + dirRentalCount + ' rented families in Coimbatore → Senjerimalai.</p>' +
       '</div>' +
       '<div class="page-actions">' +
       (canAdmin() ? '<button type="button" class="btn btn-secondary" data-action="export-csv">' + UI.icon('download') + ' Export CSV</button>' : '') +
@@ -276,6 +369,30 @@
       '</div>' +
       '</div>' +
 
+      '<section class="kpi-grid" aria-label="Community directory counts">' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Total Directory Units</span><span class="kpi-icon navy">' + UI.icon('users') + '</span></div><div class="kpi-value">' + dirAll.length + '</div><div class="kpi-meta">' + dirOwnerCount + ' owners + ' + dirRentalCount + ' rented</div></div>' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Apartment Owners</span><span class="kpi-icon blue">' + UI.icon('building') + '</span></div><div class="kpi-value">' + dirOwnerCount + '</div><div class="kpi-meta">B1: 7 · B2: 8 · B3: 4</div></div>' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Rented Families</span><span class="kpi-icon sky">' + UI.icon('key') + '</span></div><div class="kpi-value">' + dirRentalCount + '</div><div class="kpi-meta">Rental Building (RB-H1–H3)</div></div>' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Privacy Protected</span><span class="kpi-icon navy">' + UI.icon('lock') + '</span></div><div class="kpi-value" style="font-size:1rem;">No Calling</div><div class="kpi-meta">Personal numbers hidden</div></div>' +
+      '</section>' +
+
+      '<div class="toolbar">' +
+      '<div class="toolbar-group">' +
+      '<input type="search" class="filter-input" id="dir-filter-query" placeholder="Search unit code, building, flat/house no., name..." value="' + esc(filters.dirQuery || '') + '" aria-label="Search community directory">' +
+      '<select class="filter-select" id="dir-filter-building" aria-label="Filter by building">' + dirBuildingOpts + '</select>' +
+      '<select class="filter-select" id="dir-filter-type" aria-label="Filter by resident type">' + dirTypeOpts + '</select>' +
+      '</div>' +
+      '<div class="view-toggle" role="group" aria-label="Directory display mode">' +
+      '<button type="button" class="' + (dirViewMode === 'grid' ? 'active' : '') + '" data-action="set-dir-view" data-mode="grid" aria-pressed="' + (dirViewMode === 'grid') + '">' + UI.icon('grid') + ' Cards</button>' +
+      '<button type="button" class="' + (dirViewMode === 'table' ? 'active' : '') + '" data-action="set-dir-view" data-mode="table" aria-pressed="' + (dirViewMode === 'table') + '">' + UI.icon('list') + ' Table</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="results-bar"><span>Showing <strong>' + dirFiltered.length + '</strong> of <strong>' + dirAll.length + '</strong> community units (no resident names are pre-invented)</span></div>' +
+      dirBodyHtml +
+
+      '<details class="panel" style="margin-top:var(--space-6);">' +
+      '<summary class="panel-header" style="cursor:pointer;"><span class="panel-title">Neighborhood Street Register (' + totalCount + ' sample records)</span><span class="badge badge-warning">Legacy Sample Data</span></summary>' +
+      '<div class="panel-body">' +
       '<div class="toolbar">' +
       '<div class="toolbar-group">' +
       '<input type="search" class="filter-input" id="res-filter-query" placeholder="Filter by name, door no., phone, blood group..." value="' + esc(filters.query) + '" aria-label="Filter residents">' +
@@ -290,15 +407,15 @@
       '<button type="button" class="' + (viewMode === 'table' ? 'active' : '') + '" data-action="set-resident-view" data-mode="table" aria-pressed="' + (viewMode === 'table') + '">' + UI.icon('list') + ' Table</button>' +
       '</div>' +
       '</div>' +
-
       '<div class="results-bar">' +
-      '<span>Showing <strong>' + list.length + '</strong> of <strong>' + totalCount + '</strong> households</span>' +
+      '<span>Showing <strong>' + list.length + '</strong> of <strong>' + totalCount + '</strong> street records</span>' +
       (hasFilters
         ? '<button type="button" class="btn btn-ghost btn-sm" data-action="reset-resident-filters">Reset filters</button>'
-        : '<span>Updated locally in browser storage</span>') +
+        : '<span>Preserved from Prompt 1</span>') +
       '</div>' +
-
-      bodyHtml
+      bodyHtml +
+      '</div>' +
+      '</details>'
     );
   }
 
@@ -690,7 +807,8 @@
   /* ======================== GLOBAL SEARCH ======================== */
   function renderGlobalSearch(query) {
     var results = Store.globalSearch(query);
-    var total = results.residents.length + results.services.length + results.emergency.length;
+    var dirHits = results.directory || [];
+    var total = dirHits.length + results.residents.length + results.services.length + results.emergency.length;
 
     if (!total) {
       return (
@@ -716,6 +834,13 @@
       '<button type="button" class="btn btn-secondary" data-action="clear-global-search">Clear Search</button>' +
       '</div>';
 
+    if (dirHits.length) {
+      html +=
+        '<section class="search-section">' +
+        '<h2 class="search-section-title">' + UI.icon('building') + ' Community Directory (' + dirHits.length + ')</h2>' +
+        '<div class="card-grid">' + dirHits.map(renderDirectoryEntryCard).join('') + '</div>' +
+        '</section>';
+    }
     if (results.residents.length) {
       html +=
         '<section class="search-section">' +

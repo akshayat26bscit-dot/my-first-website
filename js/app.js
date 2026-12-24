@@ -26,6 +26,10 @@
     globalQuery: '',
     aptBuildingFilter: 'all',
     residentFilters: {
+      dirQuery: '',
+      dirBuilding: 'all',
+      dirType: 'all',
+      dirViewMode: 'grid',
       query: '',
       street: 'all',
       householdType: 'all',
@@ -244,7 +248,7 @@
 
   function updateNavBadges() {
     var stats = Store.getStats();
-    setText('nav-count-residents', stats.residentsCount);
+    setText('nav-count-residents', stats.directoryCount);
     setText('nav-count-flats', stats.flatsCount);
     setText('nav-count-rentals', stats.rentalHousesCount);
     setText('nav-count-streets', stats.streetsCount);
@@ -277,7 +281,7 @@
     // Preserve focus inside filter input during live typing
     var activeId = document.activeElement ? document.activeElement.id : '';
     var selStart = null;
-    if (activeId && (activeId === 'res-filter-query' || activeId === 'srv-filter-query')) {
+    if (activeId && (activeId === 'dir-filter-query' || activeId === 'res-filter-query' || activeId === 'srv-filter-query')) {
       try {
         selStart = document.activeElement.selectionStart;
       } catch (err) {
@@ -311,7 +315,7 @@
     updateActiveNav();
     bindViewInputs();
 
-    if (activeId && (activeId === 'res-filter-query' || activeId === 'srv-filter-query')) {
+    if (activeId && (activeId === 'dir-filter-query' || activeId === 'res-filter-query' || activeId === 'srv-filter-query')) {
       var restored = document.getElementById(activeId);
       if (restored) {
         restored.focus();
@@ -327,6 +331,16 @@
   }
 
   function bindViewInputs() {
+    var dirQuery = document.getElementById('dir-filter-query');
+    if (dirQuery) {
+      dirQuery.addEventListener('input', function () {
+        appState.residentFilters.dirQuery = dirQuery.value;
+        render();
+      });
+    }
+    bindSelect('dir-filter-building', function (v) { appState.residentFilters.dirBuilding = v; });
+    bindSelect('dir-filter-type', function (v) { appState.residentFilters.dirType = v; });
+
     var resQuery = document.getElementById('res-filter-query');
     if (resQuery) {
       resQuery.addEventListener('input', function () {
@@ -574,6 +588,10 @@
         appState.residentFilters.householdType = 'all';
         appState.residentFilters.status = 'all';
         appState.residentFilters.role = 'all';
+        render();
+        break;
+      case 'set-dir-view':
+        appState.residentFilters.dirViewMode = trigger.getAttribute('data-mode') || 'grid';
         render();
         break;
       case 'set-resident-view':

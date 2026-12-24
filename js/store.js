@@ -307,6 +307,68 @@
       };
     },
 
+    getCommunityDirectory: function (opts) {
+      opts = opts || {};
+      var entries = [];
+      (state.flats || []).forEach(function (f) {
+        if (f.status !== 'Sold') return;
+        entries.push({
+          id: f.id,
+          sourceType: 'flat',
+          unitCode: f.unitCode,
+          buildingId: f.buildingId,
+          buildingNumber: 'Building ' + f.buildingNumber,
+          buildingName: f.buildingName,
+          unitNumber: 'Flat ' + f.flatNumber,
+          floorLabel: 'Floor ' + f.floor,
+          residentType: 'Apartment Owner',
+          displayName: f.ownerName || '',
+          occupancyStatus: f.occupancyStatus || 'Pending',
+          familyMembers: Number(f.familyMembers) || 0,
+          notes: f.ownerNotes || '',
+          updatedAt: f.updatedAt
+        });
+      });
+      (state.rentalHouses || []).forEach(function (h) {
+        if (h.status !== 'Occupied') return;
+        entries.push({
+          id: h.id,
+          sourceType: 'rental',
+          unitCode: h.houseCode,
+          buildingId: h.buildingId,
+          buildingNumber: h.buildingName,
+          buildingName: h.buildingName,
+          unitNumber: 'House ' + h.houseNumber,
+          floorLabel: 'Rental Unit',
+          residentType: 'Rented Family',
+          displayName: h.familyName || '',
+          occupancyStatus: 'Occupied',
+          familyMembers: Number(h.familyMembers) || 0,
+          notes: h.notes || '',
+          updatedAt: h.updatedAt
+        });
+      });
+
+      var q = normalizeText(opts.query);
+      var filtered = entries.filter(function (entry) {
+        if (opts.building && opts.building !== 'all' && entry.buildingId !== opts.building) return false;
+        if (opts.residentType && opts.residentType !== 'all' && entry.residentType !== opts.residentType) return false;
+        if (q) {
+          var hay = normalizeText([
+            entry.unitCode, entry.buildingName, entry.unitNumber,
+            entry.residentType, entry.displayName, entry.occupancyStatus, entry.notes
+          ].join(' '));
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+
+      filtered.sort(function (a, b) {
+        return a.unitCode.localeCompare(b.unitCode);
+      });
+      return clone(filtered);
+    },
+
     getStats: function () {
       var committeeRoles = ['President', 'Secretary', 'Treasurer', 'Ward Representative', 'Street Coordinator'];
       var committeeCount = state.residents.filter(function (r) {
@@ -332,6 +394,9 @@
         flatsCount: (state.flats || []).length,
         rentalHousesCount: (state.rentalHouses || []).length,
         rentalOccupiedCount: (state.rentalHouses || []).filter(function (h) { return h.status === 'Occupied'; }).length,
+        directoryCount:
+          (state.flats || []).filter(function (f) { return f.status === 'Sold'; }).length +
+          (state.rentalHouses || []).filter(function (h) { return h.status === 'Occupied'; }).length,
         streetsCount: state.streets.length,
         servicesCount: state.services.length,
         emergencyCount: state.emergency.length
@@ -604,6 +669,7 @@
 
     globalSearch: function (query) {
       return {
+        directory: Store.getCommunityDirectory({ query: query }),
         residents: Store.filterResidents({ query: query, sort: 'name-asc' }),
         services: Store.filterServices({ query: query }),
         emergency: Store.filterEmergency({ query: query })
