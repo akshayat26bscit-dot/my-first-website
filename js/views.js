@@ -1395,6 +1395,13 @@
           var statusCls = f.status === 'Sold' ? 'status-sold' : f.status === 'Unsold' ? 'status-unsold' : '';
           var badgeCls = f.status === 'Sold' ? 'badge-primary' : f.status === 'Unsold' ? 'badge-neutral' : 'badge-info';
           var label = f.status === 'Unassigned' ? 'Flat' : f.status;
+          var ownerText = f.ownerName
+            ? f.ownerName
+            : f.status === 'Sold'
+              ? 'Owner details pending'
+              : f.status === 'Unsold'
+                ? 'Available / Unsold'
+                : 'Status not configured';
           return (
             '<button type="button" class="flat-tile ' + statusCls + '" data-action="view-flat" data-id="' + esc(f.id) + '">' +
             '<div class="flat-tile-top">' +
@@ -1402,7 +1409,7 @@
             '<span class="badge ' + badgeCls + '">' + esc(label) + '</span>' +
             '</div>' +
             '<div class="flat-meta">' + esc(f.buildingName) + ' · Flat ' + esc(f.flatNumber) + '</div>' +
-            '<div class="flat-owner">' + esc(f.ownerName || 'No owner recorded yet') + '</div>' +
+            '<div class="flat-owner">' + esc(ownerText) + '</div>' +
             '</button>'
           );
         }).join('');
@@ -1426,8 +1433,11 @@
         '</div>' +
         '</div>' +
         '<div class="badge-row">' +
-        '<span class="badge badge-primary">' + b.totalFlats + ' Flats</span>' +
-        '<span class="badge badge-neutral">Code ' + esc(b.code) + '</span>' +
+        '<span class="badge badge-info">' + b.totalFlats + ' Flats</span>' +
+        (b.soldCount || b.unsoldCount
+          ? '<span class="badge badge-primary">' + b.soldCount + ' Sold</span>' +
+            '<span class="badge badge-neutral">' + b.unsoldCount + ' Unsold</span>'
+          : '<span class="badge badge-neutral">Pending Setup</span>') +
         '</div>' +
         '</div>' +
         floorsHtml +
@@ -1445,8 +1455,8 @@
 
       '<section class="kpi-grid" aria-label="Apartment overview">' +
       '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Apartment Buildings</span><span class="kpi-icon navy">' + UI.icon('building') + '</span></div><div class="kpi-value">' + summary.buildingCount + '</div><div class="kpi-meta">Buildings 1, 2 &amp; 3</div></div>' +
-      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Total Flats</span><span class="kpi-icon sky">' + UI.icon('grid') + '</span></div><div class="kpi-value">' + summary.totalFlats + '</div><div class="kpi-meta">All 30 units mapped</div></div>' +
-      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Flats per Building</span><span class="kpi-icon blue">' + UI.icon('home') + '</span></div><div class="kpi-value">10</div><div class="kpi-meta">2 floors × 5 flats</div></div>' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Total Flats</span><span class="kpi-icon sky">' + UI.icon('grid') + '</span></div><div class="kpi-value">' + summary.totalFlats + '</div><div class="kpi-meta">10 flats per building</div></div>' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Configured Sold</span><span class="kpi-icon blue">' + UI.icon('home') + '</span></div><div class="kpi-value">' + summary.totalSold + '</div><div class="kpi-meta">' + summary.totalUnsold + ' unsold · ' + summary.totalUnassigned + ' unassigned</div></div>' +
       '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Fixed Location</span><span class="kpi-icon navy">' + UI.icon('lock') + '</span></div><div class="kpi-value" style="font-size:1.1rem;">Senjerimalai</div><div class="kpi-meta">Coimbatore · 641665</div></div>' +
       '</section>' +
 
@@ -1459,6 +1469,11 @@
     var f = Store.getFlatById(flatId);
     if (!f) return;
     var loc = Store.getFixedLocation();
+    var ownerLabel = f.ownerName
+      ? f.ownerName
+      : f.status === 'Sold'
+        ? 'Pending administrator entry'
+        : '—';
     var html =
       '<div class="profile-grid">' +
       profileItem('Unit Code', f.unitCode) +
@@ -1467,15 +1482,101 @@
       profileItem('Flat Number', 'Flat ' + f.flatNumber) +
       profileItem('Status', f.status) +
       profileItem('Location', loc.label) +
-      profileItem('Owner Name', f.ownerName || 'Not yet entered', true) +
+      profileItem('Owner Name', ownerLabel, true) +
+      (f.occupancyStatus ? profileItem('Occupancy', f.occupancyStatus) : '') +
+      (f.familyMembers ? profileItem('Family Members', String(f.familyMembers)) : '') +
+      (f.ownerEmail ? profileItem('Email', f.ownerEmail, true) : '') +
       (f.ownerNotes ? profileItem('Notes', f.ownerNotes, true) : '') +
       '</div>' +
+      '<p style="margin:12px 0 0;font-size:0.72rem;color:var(--text-muted);">Privacy notice: Owner personal phone numbers are never displayed or callable in resident views.</p>' +
       '<div class="form-footer">' +
+      (canAdmin()
+        ? '<button type="button" class="btn btn-primary" id="flat-edit-btn">' + UI.icon('edit') + ' Manage Owner Details</button>'
+        : '') +
       '<button type="button" class="btn btn-secondary" id="flat-close-btn">Close</button>' +
       '</div>';
 
     UI.openModal('Flat ' + f.unitCode + ' Details', html, function (body) {
+      var editBtn = body.querySelector('#flat-edit-btn');
+      if (editBtn) {
+        editBtn.addEventListener('click', function () {
+          UI.closeModal();
+          openFlatEditForm(f.id);
+        });
+      }
       body.querySelector('#flat-close-btn').addEventListener('click', UI.closeModal);
+    });
+  }
+
+  function openFlatEditForm(flatId) {
+    if (!canAdmin()) {
+      UI.showToast('Administrator permission required to edit flat details.', 'error');
+      return;
+    }
+    var f = Store.getFlatById(flatId);
+    if (!f) return;
+
+    var statusOpts = ['Sold', 'Unsold', 'Unassigned'];
+    var occOpts = ['', 'Owner Occupied', 'Vacant', 'Rented Out'];
+
+    var html =
+      '<form id="flat-edit-form" novalidate>' +
+      fixedLocationBanner() +
+      '<div class="form-grid form-grid-2">' +
+      fieldSelect('flat-status', 'Flat Status', statusOpts, f.status, true) +
+      fieldSelect('flat-occupancy', 'Occupancy', occOpts, f.occupancyStatus || '', false, '', function (v) { return v || 'Not specified'; }) +
+      fieldInput('flat-owner', 'Actual Owner Name', f.ownerName || '', 'text', false, 'Enter real owner name (leave blank if pending)', 'full') +
+      fieldInput('flat-members', 'Family Members', f.familyMembers || 0, 'number', false, '0 to 20') +
+      fieldInput('flat-email', 'Owner Email (Optional)', f.ownerEmail || '', 'email', false, 'Optional') +
+      fieldInput('flat-private-phone', 'Private Admin Contact (Never shown publicly)', f.ownerContactPrivate || '', 'tel', false, 'Stored privately for admin only', 'full') +
+      '<div class="form-field full">' +
+      '<label class="form-label" for="flat-notes">Notes</label>' +
+      '<textarea id="flat-notes" class="form-control" placeholder="Ownership or handover notes...">' + esc(f.ownerNotes || '') + '</textarea>' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>' +
+      '<button type="submit" class="btn btn-primary">Save Flat Details</button>' +
+      '</div>' +
+      '</form>';
+
+    UI.openModal('Manage Flat ' + f.unitCode + ' (' + f.buildingName + ')', html, function (body) {
+      var form = body.querySelector('#flat-edit-form');
+      form.querySelector('#flat-members').setAttribute('min', '0');
+      form.querySelector('#flat-members').setAttribute('max', '20');
+      body.querySelector('[data-form-cancel]').addEventListener('click', UI.closeModal);
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        clearErrors(form);
+        var email = form.querySelector('#flat-email').value.trim();
+        var privatePhone = form.querySelector('#flat-private-phone').value.trim();
+        var membersVal = form.querySelector('#flat-members').value;
+        var members = membersVal === '' ? 0 : parseInt(membersVal, 10);
+
+        var valid = true;
+        var eErr = UI.validateEmail(email);
+        if (eErr) { setError(form, 'flat-email', eErr); valid = false; }
+        var pErr = UI.validatePhone(privatePhone, false);
+        if (pErr) { setError(form, 'flat-private-phone', pErr); valid = false; }
+        if (isNaN(members) || members < 0 || members > 20) {
+          setError(form, 'flat-members', 'Enter a number between 0 and 20.');
+          valid = false;
+        }
+        if (!valid) return;
+
+        var status = form.querySelector('#flat-status').value;
+        Store.updateFlat(f.id, {
+          status: status,
+          occupancyStatus: status === 'Sold' ? form.querySelector('#flat-occupancy').value : '',
+          ownerName: form.querySelector('#flat-owner').value.trim(),
+          familyMembers: status === 'Sold' ? members : 0,
+          ownerEmail: email,
+          ownerContactPrivate: privatePhone,
+          ownerNotes: form.querySelector('#flat-notes').value.trim()
+        });
+        UI.closeModal();
+        UI.showToast('Updated ' + f.unitCode, 'success');
+      });
     });
   }
 
@@ -1484,6 +1585,7 @@
     renderResidents: renderResidents,
     renderApartments: renderApartments,
     openFlatModal: openFlatModal,
+    openFlatEditForm: openFlatEditForm,
     renderStreets: renderStreets,
     renderServices: renderServices,
     renderEmergency: renderEmergency,

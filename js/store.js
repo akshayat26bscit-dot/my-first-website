@@ -41,6 +41,34 @@
     });
   }
 
+  function migrateBuildingConfigurations(flats, buildings) {
+    var seedFlats = global.Connecta.SEED_DATA.flats || [];
+    var seedBuildings = global.Connecta.SEED_DATA.buildings || [];
+    var buildingMap = {};
+    seedBuildings.forEach(function (sb) { buildingMap[sb.id] = sb; });
+
+    seedBuildings.forEach(function (sb) {
+      var targetFlats = flats.filter(function (f) { return f.buildingId === sb.id; });
+      var allUnassigned = targetFlats.length > 0 && targetFlats.every(function (f) { return f.status === 'Unassigned' && !f.ownerName; });
+      var seedForBld = seedFlats.filter(function (sf) { return sf.buildingId === sb.id; });
+      var seedConfigured = seedForBld.some(function (sf) { return sf.status !== 'Unassigned'; });
+      if (allUnassigned && seedConfigured) {
+        var seedById = {};
+        seedForBld.forEach(function (sf) { seedById[sf.id] = sf; });
+        flats.forEach(function (f) {
+          if (seedById[f.id]) {
+            f.status = seedById[f.id].status;
+          }
+        });
+        var bObj = buildings.find(function (b) { return b.id === sb.id; });
+        if (bObj && buildingMap[sb.id]) {
+          bObj.description = buildingMap[sb.id].description;
+        }
+      }
+    });
+    return flats;
+  }
+
   function loadState() {
     var seed = clone(global.Connecta.SEED_DATA);
     seed.community = enforceFixedLocation(seed.community);
@@ -54,11 +82,14 @@
       }
       var parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return seed;
+      var buildings = Array.isArray(parsed.buildings) && parsed.buildings.length ? parsed.buildings : seed.buildings;
+      var flats = Array.isArray(parsed.flats) && parsed.flats.length ? parsed.flats : seed.flats;
+      migrateBuildingConfigurations(flats, buildings);
       return {
         schemaVersion: parsed.schemaVersion || 1,
         community: enforceFixedLocation(parsed.community),
-        buildings: Array.isArray(parsed.buildings) && parsed.buildings.length ? parsed.buildings : seed.buildings,
-        flats: Array.isArray(parsed.flats) && parsed.flats.length ? parsed.flats : seed.flats,
+        buildings: buildings,
+        flats: flats,
         streets: Array.isArray(parsed.streets) ? parsed.streets : seed.streets,
         residents: Array.isArray(parsed.residents) ? parsed.residents : seed.residents,
         services: Array.isArray(parsed.services) ? parsed.services : seed.services,
@@ -176,8 +207,16 @@
       var list = state.flats || [];
       var idx = list.findIndex(function (f) { return f.id === id; });
       if (idx === -1) return null;
-      var updated = Object.assign({}, list[idx], clone(patch), {
-        id: list[idx].id,
+      var cur = list[idx];
+      var updated = Object.assign({}, cur, clone(patch), {
+        id: cur.id,
+        buildingId: cur.buildingId,
+        buildingNumber: cur.buildingNumber,
+        buildingName: cur.buildingName,
+        buildingCode: cur.buildingCode,
+        floor: cur.floor,
+        flatNumber: cur.flatNumber,
+        unitCode: cur.unitCode,
         updatedAt: new Date().toISOString()
       });
       list[idx] = updated;
@@ -188,11 +227,21 @@
     getApartmentSummary: function () {
       var buildings = state.buildings || [];
       var flats = state.flats || [];
+      var totalSold = flats.filter(function (f) { return f.status === 'Sold'; }).length;
+      var totalUnsold = flats.filter(function (f) { return f.status === 'Unsold'; }).length;
+      var totalUnassigned = flats.filter(function (f) { return f.status === 'Unassigned'; }).length;
       return {
         buildingCount: buildings.length,
         totalFlats: flats.length,
+        totalSold: totalSold,
+        totalUnsold: totalUnsold,
+        totalUnassigned: totalUnassigned,
         buildings: buildings.map(function (b) {
           var bFlats = flats.filter(function (f) { return f.buildingId === b.id; });
+          var soldCount = bFlats.filter(function (f) { return f.status === 'Sold'; }).length;
+          var unsoldCount = bFlats.filter(function (f) { return f.status === 'Unsold'; }).length;
+          var unassignedCount = bFlats.filter(function (f) { return f.status === 'Unassigned'; }).length;
+          var ownersEntered = bFlats.filter(function (f) { return f.status === 'Sold' && f.ownerName; }).length;
           return {
             id: b.id,
             number: b.number,
@@ -201,6 +250,10 @@
             floors: b.floors,
             flatsPerFloor: b.flatsPerFloor,
             totalFlats: bFlats.length,
+            soldCount: soldCount,
+            unsoldCount: unsoldCount,
+            unassignedCount: unassignedCount,
+            ownersEntered: ownersEntered,
             description: b.description || ''
           };
         })

@@ -531,6 +531,10 @@
       case 'view-flat':
         Views.openFlatModal(id);
         break;
+      case 'edit-flat':
+        if (!requireAdmin()) break;
+        Views.openFlatEditForm(id);
+        break;
       case 'nav':
         navigate(trigger.getAttribute('data-view'));
         break;

@@ -34,7 +34,7 @@
       floors: 2,
       flatsPerFloor: 5,
       totalFlats: 10,
-      description: 'Residential Apartment Building 1 (Flats 101–105 & 201–205)'
+      description: 'Residential Apartment Building 1 (7 sold, 3 unsold)'
     },
     {
       id: 'bld-2',
@@ -58,13 +58,27 @@
     }
   ];
 
+  var SOLD_FLATS_BY_BUILDING = {
+    'bld-1': ['101', '102', '103', '104', '105', '201', '202'] // Prompt 6: 7 sold, 3 unsold
+  };
+
+  var CONFIGURED_BUILDINGS = {
+    'bld-1': true
+  };
+
   function buildSeedFlats() {
     var list = [];
     SEED_BUILDINGS.forEach(function (bld) {
+      var configured = Boolean(CONFIGURED_BUILDINGS[bld.id]);
+      var soldSet = SOLD_FLATS_BY_BUILDING[bld.id] || [];
       for (var floor = 1; floor <= bld.floors; floor++) {
         for (var unit = 1; unit <= bld.flatsPerFloor; unit++) {
           var flatNumber = String(floor * 100 + unit);
           var unitCode = bld.code + '-' + flatNumber;
+          var status = 'Unassigned';
+          if (configured) {
+            status = soldSet.indexOf(flatNumber) !== -1 ? 'Sold' : 'Unsold';
+          }
           list.push({
             id: 'flat-' + bld.code.toLowerCase() + '-' + flatNumber,
             buildingId: bld.id,
@@ -74,8 +88,12 @@
             floor: floor,
             flatNumber: flatNumber,
             unitCode: unitCode,
-            status: 'Unassigned',
+            status: status,
             ownerName: '',
+            occupancyStatus: '',
+            familyMembers: 0,
+            ownerEmail: '',
+            ownerContactPrivate: '',
             ownerNotes: '',
             updatedAt: hoursAgo(12)
           });
