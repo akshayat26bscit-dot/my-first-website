@@ -2362,6 +2362,66 @@ textarea.form-control {
   color: #ffffff;
 }
 
+/* ======================== EMERGENCY HELP (Prompt 21) ======================== */
+.sos-hero-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: clamp(1.25rem, 3vw, 1.85rem);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #991b1b 0%, #dc2626 60%, #ef4444 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 32px rgba(185, 28, 28, 0.28);
+}
+
+.sos-number-xl {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 5vw, 3.1rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.sos-trio-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+@media (min-width: 680px) {
+  .sos-trio-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+.sos-quick-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid #dc2626;
+  box-shadow: var(--shadow-sm);
+}
+
+.sos-quick-card.fire { border-top-color: #d97706; }
+.sos-quick-card.police { border-top-color: #1d4ed8; }
+
+.sos-quick-num {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
 .rental-grid {
   display: grid;
   grid-template-columns: 1fr;

@@ -791,8 +791,9 @@
     );
   }
 
-  /* ======================== EMERGENCY & CIVIC ======================== */
+  /* ======================== EMERGENCY HELP (Prompt 21) ======================== */
   function renderEmergency(filters) {
+    var loc = Store.getFixedLocation();
     var categories = Store.getEmergencyCategories();
     var list = Store.filterEmergency(filters);
     var activeCat = filters.category || 'all';
@@ -815,17 +816,57 @@
         '<p class="empty-desc">Clear the filter or add a local civic/emergency helpline.</p>' +
         '</div>';
 
+    var emergencyAddress = loc.locality + ', ' + loc.taluk + ', ' + loc.city + ', ' + loc.state + ' ' + loc.pincode;
+
     return (
       '<div class="page-header">' +
       '<div>' +
-      '<h1 class="page-title">Emergency &amp; Civic Contacts</h1>' +
-      '<p class="page-subtitle">Quick-dial national helplines, utilities, and Senjerimalai civic offices.</p>' +
+      '<h1 class="page-title">Emergency Help</h1>' +
+      '<p class="page-subtitle">Direct access to India\'s 112 unified emergency helpline, Ambulance, Fire, Police, and local civic contacts.</p>' +
       '</div>' +
       '<div class="page-actions">' +
       (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-emergency">' + UI.icon('plus') + ' Add Contact</button>' : '') +
       '</div>' +
       '</div>' +
 
+      '<section class="sos-hero-card" aria-label="India 112 Emergency Helpline">' +
+      '<div>' +
+      '<div class="hero-eyebrow" style="margin-bottom:8px;">' + UI.icon('shield') + ' India Unified Emergency Helpline · 24×7</div>' +
+      '<div class="sos-number-xl">112</div>' +
+      '<p style="margin:6px 0 0;font-size:var(--text-sm);color:#fee2e2;">Single free emergency number for Police, Ambulance, and Fire &amp; Rescue across India.</p>' +
+      '<p style="margin:4px 0 0;font-size:var(--text-xs);color:#fecaca;">Share location: <strong>' + esc(loc.label) + '</strong> (' + esc(loc.pincode) + ')</p>' +
+      '</div>' +
+      '<div class="card-action-group">' +
+      '<a class="btn" style="background:#ffffff;color:#b91c1c;min-height:46px;padding:0 22px;font-size:var(--text-base);" href="tel:112">' + UI.icon('phone') + ' Call 112 Now</a>' +
+      '<button type="button" class="btn" style="background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.4);color:#ffffff;min-height:46px;" data-action="copy" data-value="' + esc(emergencyAddress) + '" data-label="Emergency address">' + UI.icon('copy') + ' Copy Location</button>' +
+      '</div>' +
+      '</section>' +
+
+      '<section class="sos-trio-grid" aria-label="Ambulance, Fire and Police quick assistance">' +
+      '<article class="sos-quick-card">' +
+      '<div class="badge-row"><span class="badge badge-danger">Medical Emergency</span></div>' +
+      '<h2 class="entity-name">Ambulance &amp; Medical Rescue</h2>' +
+      '<div class="sos-quick-num">108</div>' +
+      '<p style="margin:0;font-size:var(--text-xs);color:var(--text-secondary);">Free 24×7 emergency ambulance dispatch serving Senjerimalai / Sulur.</p>' +
+      '<div style="margin-top:auto;padding-top:8px;"><a class="btn btn-danger btn-sm" href="tel:108">' + UI.icon('phone') + ' Call Ambulance (108)</a></div>' +
+      '</article>' +
+      '<article class="sos-quick-card fire">' +
+      '<div class="badge-row"><span class="badge badge-warning">Fire &amp; Rescue</span></div>' +
+      '<h2 class="entity-name">Fire &amp; Rescue Service</h2>' +
+      '<div class="sos-quick-num">101</div>' +
+      '<p style="margin:0;font-size:var(--text-xs);color:var(--text-secondary);">Report fire hazards, gas leaks, or urgent rescue situations immediately.</p>' +
+      '<div style="margin-top:auto;padding-top:8px;"><a class="btn btn-primary btn-sm" style="background:#d97706;" href="tel:101">' + UI.icon('phone') + ' Call Fire (101)</a></div>' +
+      '</article>' +
+      '<article class="sos-quick-card police">' +
+      '<div class="badge-row"><span class="badge badge-primary">Police Assistance</span></div>' +
+      '<h2 class="entity-name">Police Control Room</h2>' +
+      '<div class="sos-quick-num">100</div>' +
+      '<p style="margin:0;font-size:var(--text-xs);color:var(--text-secondary);">Immediate police support for safety, theft, or community emergencies.</p>' +
+      '<div style="margin-top:auto;padding-top:8px;"><a class="btn btn-primary btn-sm" href="tel:100">' + UI.icon('phone') + ' Call Police (100)</a></div>' +
+      '</article>' +
+      '</section>' +
+
+      '<h2 class="search-section-title" style="margin-bottom:var(--space-3);">' + UI.icon('shield') + ' All Emergency &amp; Civic Helplines</h2>' +
       '<div class="pill-row" role="group" aria-label="Emergency categories">' + pillsHtml + '</div>' +
       bodyHtml
     );
