@@ -54,18 +54,20 @@
       floors: 2,
       flatsPerFloor: 5,
       totalFlats: 10,
-      description: 'Residential Apartment Building 3 (Flats 101–105 & 201–205)'
+      description: 'Residential Apartment Building 3 (4 sold, 6 unsold)'
     }
   ];
 
   var SOLD_FLATS_BY_BUILDING = {
     'bld-1': ['101', '102', '103', '104', '105', '201', '202'], // Prompt 6: 7 sold, 3 unsold
-    'bld-2': ['101', '102', '103', '104', '105', '201', '202', '203'] // Prompt 7: 8 sold, 2 unsold
+    'bld-2': ['101', '102', '103', '104', '105', '201', '202', '203'], // Prompt 7: 8 sold, 2 unsold
+    'bld-3': ['101', '102', '103', '104'] // Prompt 8: 4 sold, 6 unsold
   };
 
   var CONFIGURED_BUILDINGS = {
     'bld-1': true,
-    'bld-2': true
+    'bld-2': true,
+    'bld-3': true
   };
 
   function buildSeedFlats() {
