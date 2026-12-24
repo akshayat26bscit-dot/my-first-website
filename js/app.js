@@ -29,6 +29,7 @@
     aptBuildingFilter: 'all',
     callPortalCategoryId: 'all',
     issueStatusFilter: 'all',
+    issueTrackQuery: '',
     residentFilters: {
       dirQuery: '',
       dirBuilding: 'all',
@@ -330,7 +331,7 @@
     } else if (appState.view === 'services') {
       html = Views.renderServices(appState.serviceFilters);
     } else if (appState.view === 'issues') {
-      html = Views.renderIssues(appState.issueStatusFilter);
+      html = Views.renderIssues(appState.issueStatusFilter, appState.issueTrackQuery);
     } else if (appState.view === 'emergency') {
       html = Views.renderEmergency(appState.emergencyFilters);
     } else if (appState.view === 'manage') {
@@ -396,6 +397,15 @@
     if (srvQuery) {
       srvQuery.addEventListener('input', function () {
         appState.serviceFilters.query = srvQuery.value;
+        render();
+      });
+    }
+
+    var trackForm = document.getElementById('issue-track-form');
+    if (trackForm) {
+      trackForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        appState.issueTrackQuery = (document.getElementById('iss-track-input').value || '').trim();
         render();
       });
     }
@@ -605,6 +615,12 @@
       reader.readAsText(file);
     });
 
+    document.addEventListener('connecta:track-complaint', function (ev) {
+      var code = ev.detail && ev.detail.code ? ev.detail.code : '';
+      appState.issueTrackQuery = code;
+      navigate('issues');
+    });
+
     // Delegated click actions across the entire document
     document.addEventListener('click', handleDelegatedClick);
   }
@@ -782,6 +798,15 @@
         }
         break;
       }
+      case 'track-complaint':
+        appState.issueTrackQuery = trigger.getAttribute('data-code') || '';
+        render();
+        global.scrollTo({ top: 0, behavior: 'smooth' });
+        break;
+      case 'clear-track-complaint':
+        appState.issueTrackQuery = '';
+        render();
+        break;
       case 'issue-status-filter':
         appState.issueStatusFilter = trigger.getAttribute('data-status') || 'all';
         render();

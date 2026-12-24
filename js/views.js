@@ -2418,11 +2418,65 @@
     return 'badge-neutral';
   }
 
-  /* ======================== ISSUE PORTAL (Prompt 18) ======================== */
-  function renderIssues(statusFilter) {
+  function renderStatusStepper(currentStatus) {
+    var activeIdx = ISSUE_STATUSES.indexOf(currentStatus);
+    if (activeIdx === -1) activeIdx = 0;
+    return (
+      '<div class="status-stepper" role="list" aria-label="Complaint status progress">' +
+      ISSUE_STATUSES.map(function (st, idx) {
+        var cls = idx < activeIdx ? 'done' : idx === activeIdx ? 'current' : '';
+        var symbol = idx < activeIdx ? '✓' : String(idx + 1);
+        return (
+          '<div class="step-node ' + cls + '" role="listitem">' +
+          '<span class="step-dot">' + symbol + '</span>' +
+          '<span>' + esc(st) + '</span>' +
+          '</div>'
+        );
+      }).join('') +
+      '</div>'
+    );
+  }
+
+  function renderComplaintTrackerResult(trackQuery, user, isCoord) {
+    var q = String(trackQuery || '').trim();
+    if (!q) return '';
+    var found = Store.getIssueById(q);
+    if (!found || (!isCoord && (!user || found.reportedById !== user.id))) {
+      return (
+        '<div class="tracker-card" role="status">' +
+        '<strong style="font-size:var(--text-sm);color:var(--danger);">No matching complaint found</strong>' +
+        '<p style="margin:4px 0 0;font-size:var(--text-xs);color:var(--text-secondary);">Check the Complaint ID (e.g., <code>CMP-' + new Date().getFullYear() + '-0001</code>). Residents can track only their own submitted complaints.</p>' +
+        '</div>'
+      );
+    }
+    var histHtml = (found.history || []).map(function (h) {
+      return '<div class="timeline-item"><strong>' + esc(h.status) + '</strong> · ' + esc(h.note) + ' <span style="color:var(--text-muted);">(' + esc(UI.formatRelativeTime(h.at)) + ')</span></div>';
+    }).join('');
+    return (
+      '<div class="tracker-card" role="status">' +
+      '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">' +
+      '<div class="badge-row">' +
+      '<span class="complaint-id-chip">' + esc(found.complaintId) + '</span>' +
+      '<span class="badge ' + issueStatusBadge(found.status) + '">' + esc(found.status) + '</span>' +
+      '<span class="badge ' + issuePriorityBadge(found.priority) + '">' + esc(found.priority) + '</span>' +
+      '</div>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-action="clear-track-complaint">Clear</button>' +
+      '</div>' +
+      '<h3 style="margin:10px 0 2px;font-size:var(--text-base);">' + esc(found.title) + '</h3>' +
+      '<div style="font-size:var(--text-xs);color:var(--text-secondary);">' + esc(found.category + (found.locationRef ? ' · ' + found.locationRef : '') + (found.assignedProviderName ? ' · Assigned: ' + found.assignedProviderName : '')) + '</div>' +
+      renderStatusStepper(found.status) +
+      '<div class="form-label">Status Timeline</div>' +
+      '<div class="timeline-list">' + histHtml + '</div>' +
+      '</div>'
+    );
+  }
+
+  /* ======================== ISSUE PORTAL (Prompts 18–20) ======================== */
+  function renderIssues(statusFilter, trackQuery) {
     var user = Auth ? Auth.getCurrentUser() : null;
     var isCoord = Boolean(Auth && Auth.isCoordinatorOrAdmin());
     var activeStatus = statusFilter || 'all';
+    var tracked = trackQuery || '';
     var issues = Store.getIssues(Object.assign(
       { status: activeStatus },
       isCoord ? {} : { reportedById: user ? user.id : '__none__' }
@@ -2469,7 +2523,8 @@
             '</div>' +
             '<div class="entity-footer">' +
             '<div class="card-action-group">' +
-            '<button type="button" class="btn btn-secondary btn-sm" data-action="copy" data-value="' + esc(item.complaintId) + '" data-label="Complaint ID">' + UI.icon('copy') + ' Copy ID</button>' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-action="track-complaint" data-code="' + esc(item.complaintId) + '">Track Status</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="copy" data-value="' + esc(item.complaintId) + '" data-label="Complaint ID">' + UI.icon('copy') + ' Copy ID</button>' +
             (isCoord
               ? '<button type="button" class="btn btn-primary btn-sm" data-action="manage-issue" data-id="' + esc(item.id) + '">Review &amp; Assign</button>'
               : '') +
@@ -2484,10 +2539,21 @@
     return (
       '<div class="page-header">' +
       '<div>' +
-      '<h1 class="page-title">Issue Portal</h1>' +
-      '<p class="page-subtitle">Report community issues in Coimbatore → Senjerimalai with descriptions, optional photo uploads, and priority selection.</p>' +
+      '<h1 class="page-title">Issue Portal &amp; Complaint Tracking</h1>' +
+      '<p class="page-subtitle">Report community issues in Coimbatore → Senjerimalai and track resolution progress using your Complaint ID.</p>' +
       '</div>' +
       '</div>' +
+
+      '<section class="panel" style="margin-bottom:var(--space-5);">' +
+      '<div class="panel-header"><h2 class="panel-title">Track Complaint by ID</h2><span class="badge badge-info">5-Step Live Status</span></div>' +
+      '<div class="panel-body">' +
+      '<form id="issue-track-form" style="display:flex;flex-wrap:wrap;gap:8px;" novalidate>' +
+      '<input type="search" id="iss-track-input" class="form-control" style="flex:1 1 240px;" placeholder="Enter Complaint ID (e.g., CMP-' + new Date().getFullYear() + '-0001)" value="' + esc(tracked) + '" aria-label="Complaint ID">' +
+      '<button type="submit" class="btn btn-primary">' + UI.icon('search') + ' Track Status</button>' +
+      '</form>' +
+      renderComplaintTrackerResult(tracked, user, isCoord) +
+      '</div>' +
+      '</section>' +
 
       '<section class="panel" style="margin-bottom:var(--space-5);">' +
       '<div class="panel-header"><h2 class="panel-title">Report a Community Issue</h2><span class="badge badge-primary">8 Categories</span></div>' +
@@ -2604,6 +2670,9 @@
             '<span style="font-size:0.68rem;color:var(--text-muted);">' + esc(UI.formatRelativeTime(n.createdAt)) + '</span>' +
             '</div>' +
             '<div class="notif-msg">' + esc(n.message) + '</div>' +
+            (n.complaintId
+              ? '<div style="margin-top:6px;"><button type="button" class="btn btn-ghost btn-sm" style="padding-left:0;" data-notif-track="' + esc(n.complaintId) + '">Track ' + esc(n.complaintId) + ' →</button></div>'
+              : '') +
             '</div>'
           );
         }).join('') +
@@ -2626,6 +2695,13 @@
           UI.showToast('All notifications marked read', 'info');
         });
       }
+      body.querySelectorAll('[data-notif-track]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var code = btn.getAttribute('data-notif-track');
+          UI.closeModal();
+          document.dispatchEvent(new CustomEvent('connecta:track-complaint', { detail: { code: code } }));
+        });
+      });
       body.querySelector('#notif-close').addEventListener('click', UI.closeModal);
     });
   }
