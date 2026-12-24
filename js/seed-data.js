@@ -152,10 +152,21 @@
     var list = [];
     var idx = 1;
     var availCycle = ['Daily', 'On Call', '24×7', 'Weekdays'];
+    var specialtiesByCat = {
+      'Plumbing': ['Leak repair & pipe fitting', 'Motor, tap & drainage service'],
+      'Electrical': ['House wiring & switches', 'MCB & phase troubleshooting', 'Lighting & ceiling fans', 'Inverter & backup checks', 'Common-area lighting upkeep'],
+      'Water Supply': ['20L drinking water delivery', 'Overhead tank cleaning', 'Borewell & valve support', 'Emergency water tanker'],
+      'Cleaning': ['Staircase & corridor sweeping', 'Doorstep waste collection', 'Restroom sanitization', 'Deep home cleaning', 'Terrace & parking wash', 'Glass & window cleaning', 'Garden & yard upkeep', 'Water sump scrubbing', 'Post-repair cleanup', 'General hygiene support'],
+      'Security': ['Main gate day watch', 'Night patrol duty', 'Visitor register log', 'Parking & entry control', 'CCTV desk monitoring', 'Relief shift guard'],
+      'Carpentry': ['Door locks & hinges', 'Window frames & mesh', 'Kitchen cabinets & shelves', 'Furniture assembly & repair'],
+      'General Maintenance': ['Interior/exterior painting', 'Minor masonry & tiling', 'Welding & gate repair', 'Waterproofing & seepage', 'General handyman tasks']
+    };
     SEED_SERVICE_CATEGORIES.forEach(function (cat) {
+      var specs = specialtiesByCat[cat.name] || [];
       for (var i = 1; i <= cat.expectedCount; i++) {
         var num = ('0' + i).slice(-2);
         var globalNum = ('0' + idx).slice(-2);
+        var spec = specs[(i - 1) % Math.max(1, specs.length)] || cat.name;
         list.push({
           id: 'prv-' + cat.slug + '-' + num,
           categoryId: cat.id,
@@ -164,9 +175,12 @@
           code: 'SP-' + globalNum,
           availability: availCycle[(i - 1) % availCycle.length],
           hours: cat.name === 'Security' ? 'Shift-based (24×7 coverage)' : '8:00 AM – 7:00 PM',
-          profileDetails: 'Fictional demo profile for ' + cat.name.toLowerCase() + ' services at Coimbatore → Senjerimalai. Replace with verified local provider details.',
+          specialties: spec,
+          experienceLabel: 'Demo placeholder (verify locally)',
+          coverageArea: FIXED_LOCATION.label,
+          profileDetails: 'Fictional demo profile (' + spec + ') for ' + cat.name.toLowerCase() + ' services at ' + FIXED_LOCATION.label + '. Contact is an inactive placeholder until an Administrator enters and verifies a real provider number.',
           phone: '',
-          placeholderContact: 'Inactive placeholder — pending admin verification',
+          placeholderContact: '+91 00000 000' + globalNum + ' (Inactive Demo)',
           verified: false,
           isDemo: true,
           reviews: [],

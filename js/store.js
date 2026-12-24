@@ -85,6 +85,20 @@
       var buildings = Array.isArray(parsed.buildings) && parsed.buildings.length ? parsed.buildings : seed.buildings;
       var flats = Array.isArray(parsed.flats) && parsed.flats.length ? parsed.flats : seed.flats;
       migrateBuildingConfigurations(flats, buildings);
+      var providers = Array.isArray(parsed.providers) && parsed.providers.length ? parsed.providers : seed.providers;
+      var seedPrvMap = {};
+      seed.providers.forEach(function (sp) { seedPrvMap[sp.id] = sp; });
+      providers.forEach(function (p) {
+        var sp = seedPrvMap[p.id];
+        if (sp && !p.verified && p.isDemo) {
+          if (!p.specialties) p.specialties = sp.specialties;
+          if (!p.experienceLabel) p.experienceLabel = sp.experienceLabel;
+          if (!p.coverageArea) p.coverageArea = sp.coverageArea;
+          if (!p.placeholderContact || p.placeholderContact.indexOf('Inactive placeholder') === 0) {
+            p.placeholderContact = sp.placeholderContact;
+          }
+        }
+      });
       return {
         schemaVersion: parsed.schemaVersion || 1,
         community: enforceFixedLocation(parsed.community),
@@ -93,7 +107,7 @@
         rentalBuilding: parsed.rentalBuilding && typeof parsed.rentalBuilding === 'object' ? parsed.rentalBuilding : seed.rentalBuilding,
         rentalHouses: Array.isArray(parsed.rentalHouses) && parsed.rentalHouses.length ? parsed.rentalHouses : seed.rentalHouses,
         serviceCategories: Array.isArray(parsed.serviceCategories) && parsed.serviceCategories.length ? parsed.serviceCategories : seed.serviceCategories,
-        providers: Array.isArray(parsed.providers) && parsed.providers.length ? parsed.providers : seed.providers,
+        providers: providers,
         streets: Array.isArray(parsed.streets) ? parsed.streets : seed.streets,
         residents: Array.isArray(parsed.residents) ? parsed.residents : seed.residents,
         services: Array.isArray(parsed.services) ? parsed.services : seed.services,
@@ -409,14 +423,19 @@
       var idx = list.findIndex(function (p) { return p.id === id; });
       if (idx === -1) return null;
       var cur = list[idx];
-      var updated = Object.assign({}, cur, clone(patch), {
+      var merged = Object.assign({}, cur, clone(patch), {
         id: cur.id,
         code: cur.code,
         updatedAt: new Date().toISOString()
       });
-      list[idx] = updated;
+      // Never allow verified=true without a real non-placeholder phone number
+      var digits = normalizeDigits(merged.phone);
+      if (!digits || /^0+$/.test(digits) || digits.indexOf('00000') !== -1) {
+        merged.verified = false;
+      }
+      list[idx] = merged;
       persist();
-      return clone(updated);
+      return clone(merged);
     },
 
     addProvider: function (payload) {

@@ -651,6 +651,33 @@
         appState.serviceFilters.providerCategoryId = trigger.getAttribute('data-cat-id') || 'all';
         render();
         break;
+      case 'view-provider':
+        Views.openProviderProfileModal(id);
+        break;
+      case 'new-provider':
+        if (!requireAdmin()) break;
+        Views.openProviderEditForm(null);
+        break;
+      case 'edit-provider':
+        if (!requireAdmin()) break;
+        Views.openProviderEditForm(id);
+        break;
+      case 'delete-provider': {
+        if (!requireAdmin()) break;
+        var prv = Store.getProviderById(id);
+        if (prv) {
+          UI.confirmDialog({
+            title: 'Delete Service Provider',
+            message: 'Remove "' + prv.name + '" (' + prv.code + ') from service providers?',
+            confirmLabel: 'Delete Provider',
+            onConfirm: function () {
+              Store.removeProvider(prv.id);
+              UI.showToast('Removed ' + prv.name, 'info');
+            }
+          });
+        }
+        break;
+      }
       case 'service-cat':
         appState.serviceFilters.category = trigger.getAttribute('data-category') || 'all';
         render();

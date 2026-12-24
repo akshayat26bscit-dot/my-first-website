@@ -564,7 +564,17 @@
             '</div>' +
             '<div class="entity-details">' +
             '<div class="detail-line">' + UI.icon('clock') + '<span>' + esc(p.hours) + '</span></div>' +
+            '<div class="detail-line">' + UI.icon('briefcase') + '<span>' + esc(p.specialties || p.category) + '</span></div>' +
             '<div class="detail-line">' + UI.icon('phone') + '<span>' + esc(p.verified && p.phone ? UI.formatPhone(p.phone) : p.placeholderContact) + '</span></div>' +
+            '</div>' +
+            '<div class="entity-footer">' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-action="view-provider" data-id="' + esc(p.id) + '">View Profile</button>' +
+            (canAdmin()
+              ? '<div class="card-action-group">' +
+                '<button type="button" class="icon-btn" title="Edit / Verify provider" aria-label="Edit ' + esc(p.name) + '" data-action="edit-provider" data-id="' + esc(p.id) + '">' + UI.icon('edit') + '</button>' +
+                '<button type="button" class="icon-btn" title="Delete provider" aria-label="Delete ' + esc(p.name) + '" data-action="delete-provider" data-id="' + esc(p.id) + '">' + UI.icon('trash') + '</button>' +
+                '</div>'
+              : '') +
             '</div>' +
             '</article>'
           );
@@ -602,7 +612,7 @@
       '<p class="page-subtitle">' + providerCats.length + ' service categories with ' + allProviders.length + ' demo providers for Coimbatore → Senjerimalai.</p>' +
       '</div>' +
       '<div class="page-actions">' +
-      (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-service">' + UI.icon('plus') + ' Add Service</button>' : '') +
+      (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-provider">' + UI.icon('plus') + ' Add Provider</button>' : '') +
       '</div>' +
       '</div>' +
 
@@ -818,7 +828,7 @@
         '<button type="button" class="btn btn-primary" data-action="new-resident">' + UI.icon('plus') + ' Add Resident Record</button>' +
         '<button type="button" class="btn btn-secondary" data-action="nav" data-view="apartments">' + UI.icon('building') + ' Manage Apartments (30)</button>' +
         '<button type="button" class="btn btn-secondary" data-action="nav" data-view="rentals">' + UI.icon('key') + ' Manage Rentals (6)</button>' +
-        '<button type="button" class="btn btn-secondary" data-action="new-service">' + UI.icon('wrench') + ' Add Service Provider</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="new-provider">' + UI.icon('wrench') + ' Add Service Provider</button>' +
         '<button type="button" class="btn btn-secondary" data-action="new-emergency">' + UI.icon('shield') + ' Add Civic Contact</button>' +
         '<button type="button" class="btn btn-secondary" data-action="new-street">' + UI.icon('map') + ' Add Street</button>' +
         '</div>' +
@@ -2035,6 +2045,151 @@
     });
   }
 
+  /* ======================== PROVIDER PROFILE & ADMIN FORM (Prompt 13) ======================== */
+  function openProviderProfileModal(id) {
+    var p = Store.getProviderById(id);
+    if (!p) return;
+    var isVerified = Boolean(p.verified && p.phone);
+
+    var html =
+      (p.isDemo
+        ? '<div class="form-alert" role="note"><strong>Fictional Demo Profile:</strong> This contact uses an inactive placeholder number until an Administrator enters and verifies a real provider number.</div>'
+        : '') +
+      '<div class="profile-hero">' +
+      '<div class="avatar avatar-lg avatar-blue">' + esc(p.code.replace('SP-', '')) + '</div>' +
+      '<div>' +
+      '<h3 class="profile-name">' + esc(p.name) + '</h3>' +
+      '<div class="profile-sub">' + esc(p.category + ' · ' + p.code) + '</div>' +
+      '<div class="badge-row">' +
+      '<span class="badge badge-info">' + esc(p.category) + '</span>' +
+      '<span class="badge badge-neutral">' + esc(p.availability) + '</span>' +
+      (p.isDemo ? '<span class="badge badge-warning">Demo Profile</span>' : '') +
+      (isVerified ? '<span class="badge badge-success">Verified Number</span>' : '<span class="badge badge-neutral">Pending Verification</span>') +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="profile-grid">' +
+      profileItem('Category', p.category) +
+      profileItem('Availability', p.availability) +
+      profileItem('Working Hours', p.hours || '—') +
+      profileItem('Experience', p.experienceLabel || '—') +
+      profileItem('Specialties', p.specialties || '—', true) +
+      profileItem('Coverage Area', p.coverageArea || Store.getFixedLocation().label) +
+      profileItem('Contact Field', isVerified ? UI.formatPhone(p.phone) : p.placeholderContact) +
+      profileItem('Profile Details', p.profileDetails || '—', true) +
+      '</div>' +
+      '<div class="form-footer">' +
+      (isVerified
+        ? '<a class="btn btn-primary" href="' + esc(UI.telHref(p.phone)) + '">' + UI.icon('phone') + ' Call Now</a>'
+        : '<button type="button" class="btn btn-secondary" disabled title="Disabled until verified by Administrator">' + UI.icon('phone') + ' Call Disabled (Unverified)</button>') +
+      (canAdmin()
+        ? '<button type="button" class="btn btn-primary" id="prv-edit-btn">' + UI.icon('edit') + ' Edit / Verify</button>'
+        : '') +
+      '<button type="button" class="btn btn-secondary" id="prv-close-btn">Close</button>' +
+      '</div>';
+
+    UI.openModal('Provider Profile · ' + p.code, html, function (body) {
+      var editBtn = body.querySelector('#prv-edit-btn');
+      if (editBtn) {
+        editBtn.addEventListener('click', function () {
+          UI.closeModal();
+          openProviderEditForm(p.id);
+        });
+      }
+      body.querySelector('#prv-close-btn').addEventListener('click', UI.closeModal);
+    });
+  }
+
+  function openProviderEditForm(id) {
+    if (!canAdmin()) {
+      UI.showToast('Administrator permission required to manage service providers.', 'error');
+      return;
+    }
+    var existing = id ? Store.getProviderById(id) : null;
+    var cats = Store.getProviderCategories();
+    var p = existing || {
+      categoryId: cats[0] ? cats[0].id : 'cat-plumbing',
+      category: cats[0] ? cats[0].name : 'Plumbing',
+      name: '', availability: 'Daily', hours: '8:00 AM – 7:00 PM',
+      specialties: '', experienceLabel: '', profileDetails: '',
+      phone: '', placeholderContact: 'Inactive placeholder — pending verification',
+      verified: false, isDemo: false
+    };
+
+    var catOptsHtml = cats.map(function (c) {
+      return '<option value="' + esc(c.id) + '"' + (c.id === p.categoryId ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+    }).join('');
+
+    var html =
+      '<form id="provider-form" novalidate>' +
+      fixedLocationBanner() +
+      '<div class="form-grid form-grid-2">' +
+      fieldInput('prv-name', 'Provider Name', p.name, 'text', true, 'Enter real or demo provider name', 'full') +
+      '<div class="form-field"><label class="form-label" for="prv-cat">Category <span class="req">*</span></label><select id="prv-cat" class="form-control">' + catOptsHtml + '</select></div>' +
+      fieldSelect('prv-avail', 'Availability', AVAILABILITY_OPTIONS, p.availability, true) +
+      fieldInput('prv-hours', 'Working Hours', p.hours || '', 'text', false, 'e.g., 8:00 AM – 7:00 PM') +
+      fieldInput('prv-exp', 'Experience / Credential', p.experienceLabel || '', 'text', false, 'e.g., 8 years experience') +
+      fieldInput('prv-spec', 'Specialties', p.specialties || '', 'text', false, 'e.g., Pipe fitting, leak repair', 'full') +
+      fieldInput('prv-phone', 'Verified Contact Number', p.phone || '', 'tel', false, 'Enter real 10-digit number to enable Call Now', 'full') +
+      '<div class="form-field full"><label class="remember-check"><input type="checkbox" id="prv-verified"' + (p.verified ? ' checked' : '') + '> <span>Mark contact number as <strong>Verified</strong> (enables Call Now for residents)</span></label></div>' +
+      '<div class="form-field full"><label class="remember-check"><input type="checkbox" id="prv-demo"' + (p.isDemo ? ' checked' : '') + '> <span>Label as fictional <strong>Demo Profile</strong></span></label></div>' +
+      '<div class="form-field full"><label class="form-label" for="prv-details">Profile Details</label><textarea id="prv-details" class="form-control">' + esc(p.profileDetails || '') + '</textarea></div>' +
+      '</div>' +
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>' +
+      '<button type="submit" class="btn btn-primary">' + (existing ? 'Save Provider Profile' : 'Add Provider') + '</button>' +
+      '</div>' +
+      '</form>';
+
+    UI.openModal(existing ? 'Edit / Verify ' + p.code : 'Add Service Provider', html, function (body) {
+      var form = body.querySelector('#provider-form');
+      body.querySelector('[data-form-cancel]').addEventListener('click', UI.closeModal);
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        clearErrors(form);
+        var name = form.querySelector('#prv-name').value.trim();
+        var phone = form.querySelector('#prv-phone').value.trim();
+        var verified = form.querySelector('#prv-verified').checked;
+        var valid = true;
+        if (!name) { setError(form, 'prv-name', 'Provider name is required.'); valid = false; }
+        var pErr = UI.validatePhone(phone, false);
+        if (pErr) { setError(form, 'prv-phone', pErr); valid = false; }
+        var digits = phone.replace(/\D/g, '');
+        if (verified && (!digits || /^0+$/.test(digits) || digits.indexOf('00000') !== -1 || digits.length < 10)) {
+          setError(form, 'prv-phone', 'Enter a real valid 10-digit phone number before marking Verified.');
+          valid = false;
+        }
+        if (!valid) return;
+
+        var catId = form.querySelector('#prv-cat').value;
+        var catObj = cats.find(function (c) { return c.id === catId; }) || cats[0];
+        var payload = {
+          name: name,
+          categoryId: catObj.id,
+          category: catObj.name,
+          availability: form.querySelector('#prv-avail').value,
+          hours: form.querySelector('#prv-hours').value.trim(),
+          experienceLabel: form.querySelector('#prv-exp').value.trim(),
+          specialties: form.querySelector('#prv-spec').value.trim(),
+          coverageArea: Store.getFixedLocation().label,
+          profileDetails: form.querySelector('#prv-details').value.trim(),
+          phone: phone,
+          verified: verified,
+          isDemo: form.querySelector('#prv-demo').checked
+        };
+
+        if (existing) {
+          Store.updateProvider(existing.id, payload);
+          UI.showToast('Updated ' + name, 'success');
+        } else {
+          Store.addProvider(payload);
+          UI.showToast('Added provider ' + name, 'success');
+        }
+        UI.closeModal();
+      });
+    });
+  }
+
   global.Connecta.Views = {
     renderHome: renderHome,
     renderResidents: renderResidents,
@@ -2044,6 +2199,8 @@
     openFlatEditForm: openFlatEditForm,
     openRentalHouseModal: openRentalHouseModal,
     openRentalHouseEditForm: openRentalHouseEditForm,
+    openProviderProfileModal: openProviderProfileModal,
+    openProviderEditForm: openProviderEditForm,
     renderStreets: renderStreets,
     renderServices: renderServices,
     renderEmergency: renderEmergency,
