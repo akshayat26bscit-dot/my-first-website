@@ -3,6 +3,7 @@
   'use strict';
 
   var Store = global.Connecta.Store;
+  var Auth = global.Connecta.Auth;
   var UI = global.Connecta.UI;
   var Views = global.Connecta.Views;
 
@@ -19,6 +20,7 @@
 
   var appState = {
     view: 'home',
+    authMode: 'login',
     globalQuery: '',
     residentFilters: {
       query: '',
@@ -44,6 +46,9 @@
   var globalSearchClear;
   var topbarViewLabel;
   var importInput;
+  var authScreenEl;
+  var appShellEl;
+  var bottomNavEl;
 
   function init() {
     mainEl = document.getElementById('main-content');
@@ -51,21 +56,159 @@
     globalSearchClear = document.getElementById('global-search-clear');
     topbarViewLabel = document.getElementById('topbar-view-label');
     importInput = document.getElementById('import-file-input');
+    authScreenEl = document.getElementById('auth-screen');
+    appShellEl = document.querySelector('.app-shell');
+    bottomNavEl = document.querySelector('.bottom-nav');
 
     UI.hydrateIcons(document);
     updateStorageStatus();
 
-    var initialHash = readHashView();
-    appState.view = initialHash;
-
+    appState.view = readHashView();
     bindEvents();
+
     Store.subscribe(function () {
       updateNavBadges();
-      render();
+      if (Auth.isAuthenticated()) render();
     });
 
+    Auth.subscribe(function () {
+      syncAuthGate();
+    });
+
+    Auth.init().then(function () {
+      updateNavBadges();
+      syncAuthGate();
+    });
+  }
+
+  function syncAuthGate() {
+    var user = Auth.getCurrentUser();
+    if (!user) {
+      if (appShellEl) appShellEl.hidden = true;
+      if (bottomNavEl) bottomNavEl.hidden = true;
+      if (authScreenEl) {
+        authScreenEl.hidden = false;
+        renderAuth();
+      }
+      return;
+    }
+
+    if (authScreenEl) {
+      authScreenEl.hidden = true;
+      authScreenEl.innerHTML = '';
+    }
+    if (appShellEl) appShellEl.hidden = false;
+    if (bottomNavEl) bottomNavEl.hidden = false;
+
+    updateAccountChrome(user);
     updateNavBadges();
     render();
+  }
+
+  function updateAccountChrome(user) {
+    var roleMeta = Auth.getRoleMeta(user.role);
+    var addBtn = document.getElementById('topbar-add-btn');
+    if (addBtn) addBtn.hidden = !Auth.isAdmin();
+
+    var topbarName = document.getElementById('topbar-user-name');
+    if (topbarName) topbarName.textContent = user.name.split(/\s+/)[0];
+
+    var card = document.getElementById('sidebar-account-card');
+    if (card) {
+      card.innerHTML =
+        '<div class="avatar avatar-sm avatar-' + UI.avatarColor(user.name) + '">' + UI.escapeHtml(UI.initials(user.name)) + '</div>' +
+        '<div class="account-meta">' +
+        '<div class="account-name">' + UI.escapeHtml(user.name) + '</div>' +
+        '<div class="account-role">' + UI.escapeHtml(roleMeta.label) + '</div>' +
+        '</div>' +
+        '<div class="account-actions">' +
+        '<button type="button" class="account-icon-btn" data-action="open-account" title="Account &amp; password" aria-label="Account settings">' + UI.icon('key') + '</button>' +
+        '<button type="button" class="account-icon-btn" data-action="logout" title="Sign out" aria-label="Sign out">' + UI.icon('logout') + '</button>' +
+        '</div>';
+    }
+  }
+
+  function renderAuth() {
+    if (!authScreenEl) return;
+    authScreenEl.innerHTML = Views.renderAuthScreen(appState.authMode);
+    UI.hydrateIcons(authScreenEl);
+
+    authScreenEl.querySelectorAll('[data-auth-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        appState.authMode = btn.getAttribute('data-auth-tab');
+        renderAuth();
+      });
+    });
+
+    authScreenEl.querySelectorAll('[data-toggle-pw]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = document.getElementById(btn.getAttribute('data-toggle-pw'));
+        if (target) target.type = target.type === 'password' ? 'text' : 'password';
+      });
+    });
+
+    authScreenEl.querySelectorAll('[data-fill-demo]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var emailEl = document.getElementById('login-email');
+        var passEl = document.getElementById('login-password');
+        if (emailEl) emailEl.value = btn.getAttribute('data-fill-demo') || '';
+        if (passEl) passEl.value = btn.getAttribute('data-fill-pass') || '';
+      });
+    });
+
+    var loginForm = document.getElementById('auth-login-form');
+    if (loginForm) {
+      loginForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var errBox = document.getElementById('auth-form-error');
+        errBox.hidden = true;
+        Auth.login(
+          document.getElementById('login-email').value,
+          document.getElementById('login-password').value,
+          document.getElementById('login-remember').checked
+        ).then(function (res) {
+          if (!res.ok) {
+            errBox.textContent = res.error;
+            errBox.hidden = false;
+            return;
+          }
+          UI.showToast('Welcome, ' + res.user.name + ' (' + Auth.getRoleMeta(res.user.role).label + ')', 'success');
+        });
+      });
+    }
+
+    var regForm = document.getElementById('auth-register-form');
+    if (regForm) {
+      var pwInput = document.getElementById('reg-password');
+      var fill = document.getElementById('reg-strength-fill');
+      var lbl = document.getElementById('reg-strength-label');
+      if (pwInput && fill && lbl) {
+        pwInput.addEventListener('input', function () {
+          var s = Auth.evaluatePasswordStrength(pwInput.value);
+          fill.className = 'strength-fill ' + (pwInput.value ? s.level : '');
+          lbl.textContent = pwInput.value ? s.label : 'Min 8 chars';
+        });
+      }
+      regForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var errBox = document.getElementById('auth-form-error');
+        errBox.hidden = true;
+        Auth.register({
+          name: document.getElementById('reg-name').value,
+          email: document.getElementById('reg-email').value,
+          unitRef: document.getElementById('reg-unit').value,
+          password: document.getElementById('reg-password').value,
+          confirmPassword: document.getElementById('reg-confirm').value
+        }).then(function (res) {
+          if (!res.ok) {
+            errBox.textContent = res.error;
+            errBox.hidden = false;
+            return;
+          }
+          UI.showToast('Account created. Welcome to Connecta!', 'success');
+        });
+      });
+    }
   }
 
   function readHashView() {
@@ -195,6 +338,19 @@
         render();
       });
     }
+
+    document.querySelectorAll('[data-user-role-select]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        var uid = sel.getAttribute('data-user-role-select');
+        var res = Auth.updateUserRole(uid, sel.value);
+        if (!res.ok) {
+          UI.showToast(res.error, 'error');
+        } else {
+          UI.showToast('Updated role for ' + res.user.name + ' to ' + Auth.getRoleMeta(res.user.role).label, 'success');
+        }
+        render();
+      });
+    });
   }
 
   function bindSelect(id, setter) {
@@ -242,8 +398,17 @@
     });
     globalSearchClear.addEventListener('click', clearGlobalSearch);
 
+    // Topbar account button
+    var accountBtn = document.getElementById('topbar-account-btn');
+    if (accountBtn) {
+      accountBtn.addEventListener('click', function () {
+        Views.openAccountModal();
+      });
+    }
+
     // Topbar add button
     document.getElementById('topbar-add-btn').addEventListener('click', function () {
+      if (!requireAdmin()) return;
       if (appState.globalQuery) {
         Views.openQuickAddChooser();
       } else if (appState.view === 'residents') {
@@ -281,6 +446,10 @@
 
     // Import JSON file handler
     importInput.addEventListener('change', function () {
+      if (!requireAdmin()) {
+        importInput.value = '';
+        return;
+      }
       var file = importInput.files && importInput.files[0];
       if (!file) return;
       var reader = new FileReader();
@@ -311,6 +480,14 @@
     render();
   }
 
+  function requireAdmin() {
+    if (!Auth.isAdmin()) {
+      UI.showToast('Administrator permission required for this action.', 'error');
+      return false;
+    }
+    return true;
+  }
+
   function handleDelegatedClick(ev) {
     var trigger = ev.target.closest('[data-action]');
     if (!trigger) return;
@@ -318,6 +495,30 @@
     var id = trigger.getAttribute('data-id');
 
     switch (action) {
+      case 'open-account':
+        Views.openAccountModal();
+        break;
+      case 'logout':
+        Auth.logout();
+        UI.showToast('Signed out of Connecta', 'info');
+        break;
+      case 'delete-user': {
+        if (!requireAdmin()) break;
+        var targetUser = Auth.listUsers().find(function (u) { return u.id === id; });
+        if (targetUser) {
+          UI.confirmDialog({
+            title: 'Remove User Account',
+            message: 'Remove account "' + targetUser.name + '" (' + targetUser.email + ')?',
+            confirmLabel: 'Remove Account',
+            onConfirm: function () {
+              var res = Auth.deleteUser(targetUser.id);
+              UI.showToast(res.ok ? 'Removed ' + targetUser.name : res.error, res.ok ? 'info' : 'error');
+              render();
+            }
+          });
+        }
+        break;
+      }
       case 'nav':
         navigate(trigger.getAttribute('data-view'));
         break;
@@ -357,23 +558,28 @@
         if (type === 'resident') Views.openResidentProfile(id);
         else if (type === 'service') {
           var svc = Store.getById('services', id);
-          if (svc) Views.openServiceForm(svc);
+          if (svc && Auth.isAdmin()) Views.openServiceForm(svc);
+          else if (svc) navigate('services');
         } else if (type === 'emergency') {
           var emg = Store.getById('emergency', id);
-          if (emg) Views.openEmergencyForm(emg);
+          if (emg && Auth.isAdmin()) Views.openEmergencyForm(emg);
+          else if (emg) navigate('emergency');
         }
         break;
       }
       case 'new-resident':
+        if (!requireAdmin()) break;
         Views.openResidentForm(null, trigger.getAttribute('data-street') || '');
         break;
       case 'view-resident':
         Views.openResidentProfile(id);
         break;
       case 'edit-resident':
+        if (!requireAdmin()) break;
         Views.openResidentForm(Store.getById('residents', id));
         break;
       case 'delete-resident': {
+        if (!requireAdmin()) break;
         var r = Store.getById('residents', id);
         if (r) Views.confirmDeleteResident(r);
         break;
@@ -383,12 +589,15 @@
         render();
         break;
       case 'new-service':
+        if (!requireAdmin()) break;
         Views.openServiceForm(null);
         break;
       case 'edit-service':
+        if (!requireAdmin()) break;
         Views.openServiceForm(Store.getById('services', id));
         break;
       case 'delete-service': {
+        if (!requireAdmin()) break;
         var s = Store.getById('services', id);
         if (s) {
           UI.confirmDialog({
@@ -408,12 +617,15 @@
         render();
         break;
       case 'new-emergency':
+        if (!requireAdmin()) break;
         Views.openEmergencyForm(null);
         break;
       case 'edit-emergency':
+        if (!requireAdmin()) break;
         Views.openEmergencyForm(Store.getById('emergency', id));
         break;
       case 'delete-emergency': {
+        if (!requireAdmin()) break;
         var e = Store.getById('emergency', id);
         if (e) {
           UI.confirmDialog({
@@ -429,12 +641,15 @@
         break;
       }
       case 'new-street':
+        if (!requireAdmin()) break;
         Views.openStreetForm(null);
         break;
       case 'edit-street':
+        if (!requireAdmin()) break;
         Views.openStreetForm(Store.getById('streets', id));
         break;
       case 'delete-street': {
+        if (!requireAdmin()) break;
         var st = Store.getById('streets', id);
         if (st) {
           UI.confirmDialog({
@@ -453,17 +668,21 @@
         UI.copyText(trigger.getAttribute('data-value'), trigger.getAttribute('data-label') || 'Text');
         break;
       case 'export-csv':
+        if (!requireAdmin()) break;
         UI.downloadFile('connecta-senjerimalai-residents.csv', Store.exportResidentsCSV(), 'text/csv;charset=utf-8');
         UI.showToast('Exported residents CSV', 'success');
         break;
       case 'export-json':
+        if (!requireAdmin()) break;
         UI.downloadFile('connecta-senjerimalai-backup.json', Store.exportJSON(), 'application/json;charset=utf-8');
         UI.showToast('Saved full JSON backup', 'success');
         break;
       case 'import-json':
+        if (!requireAdmin()) break;
         importInput.click();
         break;
       case 'reset-data':
+        if (!requireAdmin()) break;
         UI.confirmDialog({
           title: 'Reset to Sample Directory',
           message: 'This replaces your current browser-stored directory data with the initial Senjerimalai sample dataset. Export a JSON backup first if you want to keep changes.',

@@ -5,8 +5,13 @@
   global.Connecta = global.Connecta || {};
 
   var Store = global.Connecta.Store;
+  var Auth = global.Connecta.Auth;
   var UI = global.Connecta.UI;
   var esc = UI.escapeHtml;
+
+  function canAdmin() {
+    return Boolean(Auth && Auth.isAdmin());
+  }
 
   var COMMITTEE_ROLES = [
     'President',
@@ -86,7 +91,7 @@
       '<h1 class="hero-title">' + esc(community.name) + '</h1>' +
       '<p class="hero-desc">Maintain, organize, update, and quickly retrieve household records, local neighborhood services, and essential civic contacts for Senjerimalai residents.</p>' +
       '<div class="hero-actions">' +
-      '<button type="button" class="btn btn-accent" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' +
+      (canAdmin() ? '<button type="button" class="btn btn-accent" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' : '') +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="residents">' + UI.icon('users') + ' Browse Directory</button>' +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="emergency">' + UI.icon('shield') + ' Emergency Numbers</button>' +
       '</div>' +
@@ -209,7 +214,7 @@
         (hasFilters
           ? '<button type="button" class="btn btn-secondary" data-action="reset-resident-filters">Clear Filters</button> '
           : '') +
-        '<button type="button" class="btn btn-primary" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' +
+        (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' : '') +
         '</div>';
     } else if (viewMode === 'table') {
       var rowsHtml = list.map(function (r) {
@@ -233,8 +238,10 @@
           '<td>' +
           '<div class="card-action-group">' +
           '<button type="button" class="icon-btn" title="Copy phone" aria-label="Copy phone for ' + esc(r.name) + '" data-action="copy" data-value="' + esc(r.phone) + '" data-label="Phone number">' + UI.icon('copy') + '</button>' +
-          '<button type="button" class="icon-btn" title="Edit resident" aria-label="Edit ' + esc(r.name) + '" data-action="edit-resident" data-id="' + esc(r.id) + '">' + UI.icon('edit') + '</button>' +
-          '<button type="button" class="icon-btn" title="Delete resident" aria-label="Delete ' + esc(r.name) + '" data-action="delete-resident" data-id="' + esc(r.id) + '">' + UI.icon('trash') + '</button>' +
+          (canAdmin()
+            ? '<button type="button" class="icon-btn" title="Edit resident" aria-label="Edit ' + esc(r.name) + '" data-action="edit-resident" data-id="' + esc(r.id) + '">' + UI.icon('edit') + '</button>' +
+              '<button type="button" class="icon-btn" title="Delete resident" aria-label="Delete ' + esc(r.name) + '" data-action="delete-resident" data-id="' + esc(r.id) + '">' + UI.icon('trash') + '</button>'
+            : '') +
           '</div>' +
           '</td>' +
           '</tr>'
@@ -262,8 +269,8 @@
       '<p class="page-subtitle">Senjerimalai households, contact details, family counts, and committee roles.</p>' +
       '</div>' +
       '<div class="page-actions">' +
-      '<button type="button" class="btn btn-secondary" data-action="export-csv">' + UI.icon('download') + ' Export CSV</button>' +
-      '<button type="button" class="btn btn-primary" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' +
+      (canAdmin() ? '<button type="button" class="btn btn-secondary" data-action="export-csv">' + UI.icon('download') + ' Export CSV</button>' : '') +
+      (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' : '') +
       '</div>' +
       '</div>' +
 
@@ -320,8 +327,10 @@
       '<button type="button" class="btn btn-ghost btn-sm" data-action="view-resident" data-id="' + esc(r.id) + '">View</button>' +
       '</div>' +
       '<div class="card-action-group">' +
-      '<button type="button" class="icon-btn" title="Edit" aria-label="Edit ' + esc(r.name) + '" data-action="edit-resident" data-id="' + esc(r.id) + '">' + UI.icon('edit') + '</button>' +
-      '<button type="button" class="icon-btn" title="Delete" aria-label="Delete ' + esc(r.name) + '" data-action="delete-resident" data-id="' + esc(r.id) + '">' + UI.icon('trash') + '</button>' +
+      (canAdmin()
+        ? '<button type="button" class="icon-btn" title="Edit" aria-label="Edit ' + esc(r.name) + '" data-action="edit-resident" data-id="' + esc(r.id) + '">' + UI.icon('edit') + '</button>' +
+          '<button type="button" class="icon-btn" title="Delete" aria-label="Delete ' + esc(r.name) + '" data-action="delete-resident" data-id="' + esc(r.id) + '">' + UI.icon('trash') + '</button>'
+        : '') +
       '</div>' +
       '</div>' +
       '</article>'
@@ -358,14 +367,14 @@
         '<div class="entity-footer">' +
         '<div class="card-action-group">' +
         '<button type="button" class="btn btn-primary btn-sm" data-action="filter-street" data-street="' + esc(s.name) + '">View Residents</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-action="new-resident" data-street="' + esc(s.name) + '">' + UI.icon('plus') + ' Add</button>' +
+        (canAdmin() ? '<button type="button" class="btn btn-secondary btn-sm" data-action="new-resident" data-street="' + esc(s.name) + '">' + UI.icon('plus') + ' Add</button>' : '') +
         '</div>' +
-        (isManaged
+        (isManaged && canAdmin()
           ? '<div class="card-action-group">' +
             '<button type="button" class="icon-btn" title="Edit street" aria-label="Edit ' + esc(s.name) + '" data-action="edit-street" data-id="' + esc(s.id) + '">' + UI.icon('edit') + '</button>' +
             '<button type="button" class="icon-btn" title="Delete street" aria-label="Delete ' + esc(s.name) + '" data-action="delete-street" data-id="' + esc(s.id) + '">' + UI.icon('trash') + '</button>' +
             '</div>'
-          : '<span class="badge badge-neutral">Unlisted</span>') +
+          : (isManaged ? '' : '<span class="badge badge-neutral">Unlisted</span>')) +
         '</div>' +
         '</article>'
       );
@@ -378,7 +387,7 @@
       '<p class="page-subtitle">Organize Senjerimalai by street, lane, or residential cluster for rapid lookup.</p>' +
       '</div>' +
       '<div class="page-actions">' +
-      '<button type="button" class="btn btn-primary" data-action="new-street">' + UI.icon('plus') + ' Add Street / Block</button>' +
+      (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-street">' + UI.icon('plus') + ' Add Street / Block</button>' : '') +
       '</div>' +
       '</div>' +
       '<div class="card-grid">' + cardsHtml + '</div>'
@@ -407,7 +416,7 @@
         '<div class="empty-icon">' + UI.icon('wrench') + '</div>' +
         '<h3 class="empty-title">No matching services</h3>' +
         '<p class="empty-desc">Try another category or add a trusted local vendor for Senjerimalai residents.</p>' +
-        '<button type="button" class="btn btn-primary" data-action="new-service">' + UI.icon('plus') + ' Add Service</button>' +
+        (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-service">' + UI.icon('plus') + ' Add Service</button>' : '') +
         '</div>';
 
     return (
@@ -417,7 +426,7 @@
       '<p class="page-subtitle">Electricians, plumbers, groceries, pharmacies, transport, and home services around Senjerimalai.</p>' +
       '</div>' +
       '<div class="page-actions">' +
-      '<button type="button" class="btn btn-primary" data-action="new-service">' + UI.icon('plus') + ' Add Service</button>' +
+      (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-service">' + UI.icon('plus') + ' Add Service</button>' : '') +
       '</div>' +
       '</div>' +
 
@@ -457,8 +466,10 @@
       '<button type="button" class="btn btn-secondary btn-sm" data-action="copy" data-value="' + esc(s.phone) + '" data-label="Service number">' + UI.icon('copy') + ' Copy</button>' +
       '</div>' +
       '<div class="card-action-group">' +
-      '<button type="button" class="icon-btn" title="Edit service" aria-label="Edit ' + esc(s.name) + '" data-action="edit-service" data-id="' + esc(s.id) + '">' + UI.icon('edit') + '</button>' +
-      '<button type="button" class="icon-btn" title="Delete service" aria-label="Delete ' + esc(s.name) + '" data-action="delete-service" data-id="' + esc(s.id) + '">' + UI.icon('trash') + '</button>' +
+      (canAdmin()
+        ? '<button type="button" class="icon-btn" title="Edit service" aria-label="Edit ' + esc(s.name) + '" data-action="edit-service" data-id="' + esc(s.id) + '">' + UI.icon('edit') + '</button>' +
+          '<button type="button" class="icon-btn" title="Delete service" aria-label="Delete ' + esc(s.name) + '" data-action="delete-service" data-id="' + esc(s.id) + '">' + UI.icon('trash') + '</button>'
+        : '') +
       '</div>' +
       '</div>' +
       '</article>'
@@ -496,7 +507,7 @@
       '<p class="page-subtitle">Quick-dial national helplines, utilities, and Senjerimalai civic offices.</p>' +
       '</div>' +
       '<div class="page-actions">' +
-      '<button type="button" class="btn btn-primary" data-action="new-emergency">' + UI.icon('plus') + ' Add Contact</button>' +
+      (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-emergency">' + UI.icon('plus') + ' Add Contact</button>' : '') +
       '</div>' +
       '</div>' +
 
@@ -530,51 +541,121 @@
       '<button type="button" class="btn btn-secondary btn-sm" data-action="copy" data-value="' + esc(e.number) + '" data-label="Helpline">' + UI.icon('copy') + ' Copy</button>' +
       '</div>' +
       '<div class="card-action-group">' +
-      '<button type="button" class="icon-btn" title="Edit contact" aria-label="Edit ' + esc(e.name) + '" data-action="edit-emergency" data-id="' + esc(e.id) + '">' + UI.icon('edit') + '</button>' +
-      '<button type="button" class="icon-btn" title="Delete contact" aria-label="Delete ' + esc(e.name) + '" data-action="delete-emergency" data-id="' + esc(e.id) + '">' + UI.icon('trash') + '</button>' +
+      (canAdmin()
+        ? '<button type="button" class="icon-btn" title="Edit contact" aria-label="Edit ' + esc(e.name) + '" data-action="edit-emergency" data-id="' + esc(e.id) + '">' + UI.icon('edit') + '</button>' +
+          '<button type="button" class="icon-btn" title="Delete contact" aria-label="Delete ' + esc(e.name) + '" data-action="delete-emergency" data-id="' + esc(e.id) + '">' + UI.icon('trash') + '</button>'
+        : '') +
       '</div>' +
       '</div>' +
       '</article>'
     );
   }
 
-  /* ======================== MANAGE DATA ======================== */
+  /* ======================== MANAGE DATA & ACCOUNTS ======================== */
   function renderManage() {
     var community = Store.getCommunity();
     var stats = Store.getStats();
     var storageOk = Store.isStorageAvailable();
+    var admin = canAdmin();
+    var currentUser = Auth ? Auth.getCurrentUser() : null;
+    var roleMeta = Auth && currentUser ? Auth.getRoleMeta(currentUser.role) : null;
+
+    var accountPanel = currentUser
+      ? '<section class="panel" style="margin-bottom:var(--space-4);">' +
+        '<div class="panel-header"><h2 class="panel-title">Your Account &amp; Access</h2>' +
+        '<span class="badge ' + esc(roleMeta.badgeClass) + '">' + esc(roleMeta.label) + '</span></div>' +
+        '<div class="panel-body">' +
+        '<dl class="info-kv-list">' +
+        '<div class="info-kv-row"><dt>Signed In As</dt><dd>' + esc(currentUser.name) + '</dd></div>' +
+        '<div class="info-kv-row"><dt>Email</dt><dd>' + esc(currentUser.email) + '</dd></div>' +
+        '<div class="info-kv-row"><dt>Unit / Flat Ref</dt><dd>' + esc(currentUser.unitRef || 'Not assigned') + '</dd></div>' +
+        '<div class="info-kv-row"><dt>Access Level</dt><dd>' + esc(roleMeta.description) + '</dd></div>' +
+        '</dl>' +
+        '<div class="manage-actions">' +
+        '<button type="button" class="btn btn-secondary" data-action="open-account">' + UI.icon('key') + ' Change Password</button>' +
+        '<button type="button" class="btn btn-danger-soft" data-action="logout">' + UI.icon('logout') + ' Sign Out</button>' +
+        '</div>' +
+        '</div>' +
+        '</section>'
+      : '';
+
+    var usersHtml = '';
+    if (admin && Auth) {
+      var users = Auth.listUsers();
+      usersHtml =
+        '<section class="panel" style="margin-top:var(--space-4);">' +
+        '<div class="panel-header"><h2 class="panel-title">User Accounts &amp; Roles (' + users.length + ')</h2>' +
+        '<span class="badge badge-primary">Admin Only</span></div>' +
+        '<div class="panel-body">' +
+        '<p style="margin:0 0 var(--space-3);color:var(--text-secondary);font-size:var(--text-xs);">New self-registrations default to <strong>Resident</strong>. Promote trusted members to Owner / Coordinator or Administrator here.</p>' +
+        '<div class="user-list">' +
+        users.map(function (u) {
+          var isSelf = currentUser && u.id === currentUser.id;
+          return (
+            '<div class="user-list-row">' +
+            '<div class="user-list-info">' +
+            '<div class="avatar avatar-sm avatar-' + UI.avatarColor(u.name) + '">' + esc(UI.initials(u.name)) + '</div>' +
+            '<div>' +
+            '<div style="font-size:var(--text-sm);font-weight:700;color:var(--text-primary);">' + esc(u.name) + (isSelf ? ' <span class="badge badge-success">You</span>' : '') + (u.isDemo ? ' <span class="badge badge-warning">Demo</span>' : '') + '</div>' +
+            '<div style="font-size:var(--text-xs);color:var(--text-muted);">' + esc(u.email) + (u.unitRef ? ' · ' + esc(u.unitRef) : '') + '</div>' +
+            '</div>' +
+            '</div>' +
+            '<div class="user-list-controls">' +
+            '<select class="filter-select" style="min-width:165px;" data-user-role-select="' + esc(u.id) + '" aria-label="Role for ' + esc(u.name) + '"' + (isSelf ? ' disabled' : '') + '>' +
+            '<option value="resident"' + (u.role === 'resident' ? ' selected' : '') + '>Resident</option>' +
+            '<option value="coordinator"' + (u.role === 'coordinator' ? ' selected' : '') + '>Owner / Coordinator</option>' +
+            '<option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Administrator</option>' +
+            '</select>' +
+            (!isSelf
+              ? '<button type="button" class="icon-btn" title="Remove account" aria-label="Remove ' + esc(u.name) + '" data-action="delete-user" data-id="' + esc(u.id) + '">' + UI.icon('trash') + '</button>'
+              : '') +
+            '</div>' +
+            '</div>'
+          );
+        }).join('') +
+        '</div>' +
+        '</div>' +
+        '</section>';
+    }
+
+    var adminToolsHtml = admin
+      ? '<div class="manage-grid">' +
+        '<section class="panel">' +
+        '<div class="panel-header"><h2 class="panel-title">Export &amp; Backup</h2></div>' +
+        '<div class="panel-body">' +
+        '<p style="margin:0;color:var(--text-secondary);font-size:var(--text-sm);">Download a printable spreadsheet of resident records (CSV) or save a complete JSON backup including streets, services, and emergency contacts.</p>' +
+        '<div class="manage-actions">' +
+        '<button type="button" class="btn btn-primary" data-action="export-csv">' + UI.icon('download') + ' Export Residents CSV</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="export-json">' + UI.icon('download') + ' Backup All (JSON)</button>' +
+        '</div>' +
+        '</div>' +
+        '</section>' +
+
+        '<section class="panel">' +
+        '<div class="panel-header"><h2 class="panel-title">Restore &amp; Reset</h2></div>' +
+        '<div class="panel-body">' +
+        '<p style="margin:0;color:var(--text-secondary);font-size:var(--text-sm);">Restore records from a previously exported Connecta JSON backup file, or reset back to the initial Senjerimalai sample directory.</p>' +
+        '<div class="manage-actions">' +
+        '<button type="button" class="btn btn-secondary" data-action="import-json">' + UI.icon('upload') + ' Import JSON Backup</button>' +
+        '<button type="button" class="btn btn-danger-soft" data-action="reset-data">' + UI.icon('refresh') + ' Reset Sample Data</button>' +
+        '</div>' +
+        '</div>' +
+        '</section>' +
+        '</div>'
+      : '<div class="form-alert" role="note">Data export, import, reset, and role assignment are restricted to authorized <strong>Administrators</strong>.</div>';
 
     return (
       '<div class="page-header">' +
       '<div>' +
-      '<h1 class="page-title">Manage Directory Data</h1>' +
-      '<p class="page-subtitle">Back up, export, import, or reset your local Senjerimalai community directory.</p>' +
+      '<h1 class="page-title">Manage Account &amp; Data</h1>' +
+      '<p class="page-subtitle">Your Connecta access role, password settings, and community data controls.</p>' +
       '</div>' +
       '</div>' +
 
-      '<div class="manage-grid">' +
-      '<section class="panel">' +
-      '<div class="panel-header"><h2 class="panel-title">Export &amp; Backup</h2></div>' +
-      '<div class="panel-body">' +
-      '<p style="margin:0;color:var(--text-secondary);font-size:var(--text-sm);">Download a printable spreadsheet of resident records (CSV) or save a complete JSON backup including streets, services, and emergency contacts.</p>' +
-      '<div class="manage-actions">' +
-      '<button type="button" class="btn btn-primary" data-action="export-csv">' + UI.icon('download') + ' Export Residents CSV</button>' +
-      '<button type="button" class="btn btn-secondary" data-action="export-json">' + UI.icon('download') + ' Backup All (JSON)</button>' +
-      '</div>' +
-      '</div>' +
-      '</section>' +
+      accountPanel +
+      adminToolsHtml +
 
-      '<section class="panel">' +
-      '<div class="panel-header"><h2 class="panel-title">Restore &amp; Reset</h2></div>' +
-      '<div class="panel-body">' +
-      '<p style="margin:0;color:var(--text-secondary);font-size:var(--text-sm);">Restore records from a previously exported Connecta JSON backup file, or reset back to the initial Senjerimalai sample directory.</p>' +
-      '<div class="manage-actions">' +
-      '<button type="button" class="btn btn-secondary" data-action="import-json">' + UI.icon('upload') + ' Import JSON Backup</button>' +
-      '<button type="button" class="btn btn-danger-soft" data-action="reset-data">' + UI.icon('refresh') + ' Reset Sample Data</button>' +
-      '</div>' +
-      '</div>' +
-      '</section>' +
-
+      '<div class="manage-grid" style="margin-top:var(--space-4);">' +
       '<section class="panel">' +
       '<div class="panel-header"><h2 class="panel-title">Directory Inventory</h2></div>' +
       '<div class="panel-body">' +
@@ -599,7 +680,8 @@
       '</dl>' +
       '</div>' +
       '</section>' +
-      '</div>'
+      '</div>' +
+      usersHtml
     );
   }
 
@@ -730,8 +812,10 @@
       '</div>' +
 
       '<div class="form-footer">' +
-      '<button type="button" class="btn btn-danger-soft" id="prof-delete-btn">' + UI.icon('trash') + ' Delete</button>' +
-      '<button type="button" class="btn btn-primary" id="prof-edit-btn">' + UI.icon('edit') + ' Edit Resident</button>' +
+      (canAdmin()
+        ? '<button type="button" class="btn btn-danger-soft" id="prof-delete-btn">' + UI.icon('trash') + ' Delete</button>' +
+          '<button type="button" class="btn btn-primary" id="prof-edit-btn">' + UI.icon('edit') + ' Edit Resident</button>'
+        : '<button type="button" class="btn btn-secondary" id="prof-close-btn">Close</button>') +
       '</div>';
 
     UI.openModal('Resident Profile', html, function (body) {
@@ -741,14 +825,22 @@
           UI.copyText(copyBtn.getAttribute('data-prof-copy'), 'Phone number');
         });
       }
-      body.querySelector('#prof-edit-btn').addEventListener('click', function () {
-        UI.closeModal();
-        openResidentForm(r);
-      });
-      body.querySelector('#prof-delete-btn').addEventListener('click', function () {
-        UI.closeModal();
-        confirmDeleteResident(r);
-      });
+      var editBtn = body.querySelector('#prof-edit-btn');
+      var delBtn = body.querySelector('#prof-delete-btn');
+      var closeBtn = body.querySelector('#prof-close-btn');
+      if (editBtn) {
+        editBtn.addEventListener('click', function () {
+          UI.closeModal();
+          openResidentForm(r);
+        });
+      }
+      if (delBtn) {
+        delBtn.addEventListener('click', function () {
+          UI.closeModal();
+          confirmDeleteResident(r);
+        });
+      }
+      if (closeBtn) closeBtn.addEventListener('click', UI.closeModal);
     });
   }
 
@@ -1134,6 +1226,138 @@
     }
   }
 
+  /* ======================== AUTH SCREEN & ACCOUNT MODAL ======================== */
+  function renderAuthScreen(mode) {
+    var isRegister = mode === 'register';
+    var loc = Store.getFixedLocation();
+    var demoHints = Auth ? Auth.getDemoAccountHints() : [];
+
+    var demoItemsHtml = demoHints.map(function (d) {
+      return (
+        '<div class="demo-cred-item">' +
+        '<div class="demo-cred-meta"><strong>' + esc(d.roleLabel) + '</strong><br><span>' + esc(d.email) + '</span> · <code>' + esc(d.demoPass) + '</code></div>' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-fill-demo="' + esc(d.email) + '" data-fill-pass="' + esc(d.demoPass) + '">Fill</button>' +
+        '</div>'
+      );
+    }).join('');
+
+    var formHtml = isRegister
+      ? '<form id="auth-register-form" class="stack" style="gap:14px;" novalidate>' +
+        '<div><h2 class="auth-title">Create Resident Account</h2><p class="auth-sub">Self-registration creates a Resident account. Admins assign Owner / Coordinator or Admin roles.</p></div>' +
+        '<div id="auth-form-error" class="auth-error" hidden></div>' +
+        '<div class="form-field"><label class="form-label" for="reg-name">Full Name <span class="req">*</span></label><input id="reg-name" type="text" class="form-control" autocomplete="name" placeholder="Enter your full name" required></div>' +
+        '<div class="form-field"><label class="form-label" for="reg-email">Email Address <span class="req">*</span></label><input id="reg-email" type="email" class="form-control" autocomplete="email" placeholder="you@example.com" required></div>' +
+        '<div class="form-field"><label class="form-label" for="reg-unit">Flat / House Reference (Optional)</label><input id="reg-unit" type="text" class="form-control" placeholder="e.g., B1-102 or Rental H-1"></div>' +
+        '<div class="form-field"><label class="form-label" for="reg-password">Password <span class="req">*</span></label>' +
+        '<div class="password-wrap"><input id="reg-password" type="password" class="form-control" autocomplete="new-password" placeholder="Min 8 chars (letters + numbers)" required>' +
+        '<button type="button" class="password-toggle" data-toggle-pw="reg-password" aria-label="Show or hide password">' + UI.icon('eye') + '</button></div>' +
+        '<div class="strength-row"><div class="strength-bar"><div class="strength-fill" id="reg-strength-fill"></div></div><span class="strength-label" id="reg-strength-label">Min 8 chars</span></div></div>' +
+        '<div class="form-field"><label class="form-label" for="reg-confirm">Confirm Password <span class="req">*</span></label>' +
+        '<div class="password-wrap"><input id="reg-confirm" type="password" class="form-control" autocomplete="new-password" placeholder="Re-enter password" required>' +
+        '<button type="button" class="password-toggle" data-toggle-pw="reg-confirm" aria-label="Show or hide confirm password">' + UI.icon('eye') + '</button></div></div>' +
+        '<button type="submit" class="btn btn-primary" style="width:100%;">Create Account</button>' +
+        '</form>'
+      : '<form id="auth-login-form" class="stack" style="gap:14px;" novalidate>' +
+        '<div><h2 class="auth-title">Sign In to Connecta</h2><p class="auth-sub">Access your community directory, services, and residential portal.</p></div>' +
+        '<div id="auth-form-error" class="auth-error" hidden></div>' +
+        '<div class="form-field"><label class="form-label" for="login-email">Email Address <span class="req">*</span></label><input id="login-email" type="email" class="form-control" autocomplete="email" placeholder="you@example.com" required></div>' +
+        '<div class="form-field"><label class="form-label" for="login-password">Password <span class="req">*</span></label>' +
+        '<div class="password-wrap"><input id="login-password" type="password" class="form-control" autocomplete="current-password" placeholder="Enter your password" required>' +
+        '<button type="button" class="password-toggle" data-toggle-pw="login-password" aria-label="Show or hide password">' + UI.icon('eye') + '</button></div></div>' +
+        '<div class="remember-row"><label class="remember-check"><input type="checkbox" id="login-remember" checked> Keep me signed in on this device</label></div>' +
+        '<button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>' +
+        '<details class="demo-creds-box"><summary class="demo-creds-summary">Demo Test Accounts (Resident, Coordinator, Admin)</summary><div class="demo-cred-list">' + demoItemsHtml + '</div></details>' +
+        '</form>';
+
+    return (
+      '<div class="auth-shell">' +
+      '<div class="auth-brand-panel">' +
+      '<div>' +
+      '<div class="auth-brand-head">' +
+      '<div class="brand-mark" aria-hidden="true">' + UI.icon('home') + '</div>' +
+      '<div class="brand-text"><span class="brand-name">Connecta</span><span class="brand-sub">Local Community Portal</span></div>' +
+      '</div>' +
+      '<h1 class="auth-headline">Connected living for Senjerimalai residents.</h1>' +
+      '<p class="auth-lead">Secure role-based access for residents, apartment owners/coordinators, and community administrators.</p>' +
+      '<ul class="auth-feature-list">' +
+      '<li><span class="auth-feature-dot"></span>Role-based directory &amp; residential access</li>' +
+      '<li><span class="auth-feature-dot"></span>Salted password hashing &amp; login attempt lockout</li>' +
+      '<li><span class="auth-feature-dot"></span>Verified services, civic &amp; emergency access</li>' +
+      '</ul>' +
+      '</div>' +
+      '<div class="auth-loc-chip">' + UI.icon('lock') + ' <span>Fixed Community: <strong>' + esc(loc.label) + '</strong> (' + esc(loc.pincode) + ')</span></div>' +
+      '</div>' +
+      '<div class="auth-form-panel">' +
+      '<div class="auth-tabs" role="tablist" aria-label="Authentication mode">' +
+      '<button type="button" class="auth-tab' + (!isRegister ? ' active' : '') + '" role="tab" aria-selected="' + (!isRegister) + '" data-auth-tab="login">Sign In</button>' +
+      '<button type="button" class="auth-tab' + (isRegister ? ' active' : '') + '" role="tab" aria-selected="' + (isRegister) + '" data-auth-tab="register">Register</button>' +
+      '</div>' +
+      fixedLocationBanner() +
+      formHtml +
+      '<p class="auth-security-note">Passwords are stored as salted cryptographic hashes inside this browser for local demonstration. Shared server-side authentication will be connected in Prompt 25.</p>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  function openAccountModal() {
+    var user = Auth ? Auth.getCurrentUser() : null;
+    if (!user) return;
+    var roleMeta = Auth.getRoleMeta(user.role);
+
+    var html =
+      '<div class="profile-hero">' +
+      '<div class="avatar avatar-lg avatar-' + UI.avatarColor(user.name) + '">' + esc(UI.initials(user.name)) + '</div>' +
+      '<div>' +
+      '<h3 class="profile-name">' + esc(user.name) + '</h3>' +
+      '<div class="profile-sub">' + esc(user.email) + '</div>' +
+      '<div class="badge-row">' +
+      '<span class="badge ' + esc(roleMeta.badgeClass) + '">' + esc(roleMeta.label) + '</span>' +
+      '<span class="badge badge-neutral">' + esc(user.locationLabel) + '</span>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '<form id="change-pw-form" novalidate>' +
+      '<div id="cpw-error" class="auth-error" style="margin-bottom:12px;" hidden></div>' +
+      '<div class="form-grid">' +
+      fieldInput('cpw-current', 'Current Password', '', 'password', true, 'Enter current password') +
+      fieldInput('cpw-new', 'New Password', '', 'password', true, 'Min 8 characters') +
+      fieldInput('cpw-confirm', 'Confirm New Password', '', 'password', true, 'Re-enter new password') +
+      '</div>' +
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-danger-soft" id="acct-logout-btn">' + UI.icon('logout') + ' Sign Out</button>' +
+      '<button type="submit" class="btn btn-primary">Update Password</button>' +
+      '</div>' +
+      '</form>';
+
+    UI.openModal('Account & Security', html, function (body) {
+      body.querySelector('#acct-logout-btn').addEventListener('click', function () {
+        UI.closeModal();
+        Auth.logout();
+        UI.showToast('Signed out of Connecta', 'info');
+      });
+      var form = body.querySelector('#change-pw-form');
+      var errEl = body.querySelector('#cpw-error');
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        errEl.hidden = true;
+        Auth.changePassword(
+          form.querySelector('#cpw-current').value,
+          form.querySelector('#cpw-new').value,
+          form.querySelector('#cpw-confirm').value
+        ).then(function (res) {
+          if (!res.ok) {
+            errEl.textContent = res.error;
+            errEl.hidden = false;
+            return;
+          }
+          UI.closeModal();
+          UI.showToast('Password updated successfully', 'success');
+        });
+      });
+    });
+  }
+
   global.Connecta.Views = {
     renderHome: renderHome,
     renderResidents: renderResidents,
@@ -1142,6 +1366,8 @@
     renderEmergency: renderEmergency,
     renderManage: renderManage,
     renderGlobalSearch: renderGlobalSearch,
+    renderAuthScreen: renderAuthScreen,
+    openAccountModal: openAccountModal,
     openQuickAddChooser: openQuickAddChooser,
     openResidentProfile: openResidentProfile,
     openResidentForm: openResidentForm,
