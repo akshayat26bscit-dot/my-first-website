@@ -151,6 +151,18 @@
 
       '<section class="panel">' +
       '<div class="panel-header">' +
+      '<h2 class="panel-title">Latest Announcements</h2>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-action="nav" data-view="announcements">View All</button>' +
+      '</div>' +
+      '<div class="panel-body">' +
+      (Store.getAnnouncements({}).slice(0, 2).map(function (a) {
+        return '<div class="review-item" style="margin-bottom:8px;"><div class="review-head"><span class="review-author">' + esc(a.title) + '</span><span class="badge badge-info">' + esc(a.category) + '</span></div><p class="review-comment">' + esc(a.body) + '</p></div>';
+      }).join('') || '<p style="margin:0;font-size:var(--text-xs);color:var(--text-muted);">No announcements yet.</p>') +
+      '</div>' +
+      '</section>' +
+
+      '<section class="panel">' +
+      '<div class="panel-header">' +
       '<h2 class="panel-title">Recently Updated</h2>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-action="nav" data-view="residents">View All</button>' +
       '</div>' +
@@ -2747,6 +2759,134 @@
     });
   }
 
+  /* ======================== COMMUNITY ANNOUNCEMENTS (Prompt 22) ======================== */
+  var ANNOUNCEMENT_CATEGORIES = [
+    'Water Interruption',
+    'Electricity Update',
+    'Cleaning Schedule',
+    'Maintenance Notice',
+    'Community Meeting',
+    'Other'
+  ];
+
+  function renderAnnouncements(categoryFilter) {
+    var activeCat = categoryFilter || 'all';
+    var items = Store.getAnnouncements({ category: activeCat });
+    var pillsHtml =
+      '<button type="button" class="filter-pill ' + (activeCat === 'all' ? 'active' : '') + '" data-action="ann-cat" data-category="all">All</button>' +
+      ANNOUNCEMENT_CATEGORIES.map(function (cat) {
+        return '<button type="button" class="filter-pill ' + (activeCat === cat ? 'active' : '') + '" data-action="ann-cat" data-category="' + esc(cat) + '">' + esc(cat) + '</button>';
+      }).join('');
+
+    var cardsHtml = items.length
+      ? '<div class="stack">' +
+        items.map(function (a) {
+          return (
+            '<article class="entity-card">' +
+            '<div class="entity-head">' +
+            '<div class="entity-title-block">' +
+            '<div class="badge-row" style="margin-bottom:6px;">' +
+            (a.pinned ? '<span class="badge badge-primary">Pinned</span>' : '') +
+            '<span class="badge badge-info">' + esc(a.category) + '</span>' +
+            (a.priority === 'Urgent' || a.priority === 'High' ? '<span class="badge badge-danger">' + esc(a.priority) + '</span>' : '') +
+            (a.isDemo ? '<span class="badge badge-warning">Demo Notice</span>' : '') +
+            '</div>' +
+            '<h3 class="entity-name">' + esc(a.title) + '</h3>' +
+            '<div class="entity-sub">Published by ' + esc(a.publishedBy) + (a.effectiveDate ? ' · Date: ' + esc(a.effectiveDate) : '') + '</div>' +
+            '</div>' +
+            (canAdmin()
+              ? '<div class="card-action-group">' +
+                '<button type="button" class="icon-btn" title="Edit announcement" aria-label="Edit ' + esc(a.title) + '" data-action="edit-announcement" data-id="' + esc(a.id) + '">' + UI.icon('edit') + '</button>' +
+                '<button type="button" class="icon-btn" title="Delete announcement" aria-label="Delete ' + esc(a.title) + '" data-action="delete-announcement" data-id="' + esc(a.id) + '">' + UI.icon('trash') + '</button>' +
+                '</div>'
+              : '') +
+            '</div>' +
+            '<p style="margin:0;font-size:var(--text-sm);color:var(--text-secondary);line-height:1.6;">' + esc(a.body) + '</p>' +
+            '</article>'
+          );
+        }).join('') +
+        '</div>'
+      : '<div class="empty-state"><div class="empty-icon">' + UI.icon('megaphone') + '</div><h3 class="empty-title">No announcements in this category</h3><p class="empty-desc">Administrators can publish water, electricity, cleaning, maintenance, and meeting updates here.</p></div>';
+
+    return (
+      '<div class="page-header">' +
+      '<div>' +
+      '<h1 class="page-title">Community Announcements</h1>' +
+      '<p class="page-subtitle">Water interruptions, electricity updates, cleaning schedules, maintenance notices, and meeting alerts for Coimbatore → Senjerimalai.</p>' +
+      '</div>' +
+      '<div class="page-actions">' +
+      (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-announcement">' + UI.icon('plus') + ' Publish Update</button>' : '') +
+      '</div>' +
+      '</div>' +
+      '<div class="pill-row" role="group" aria-label="Announcement categories">' + pillsHtml + '</div>' +
+      cardsHtml
+    );
+  }
+
+  function openAnnouncementForm(id) {
+    if (!canAdmin()) {
+      UI.showToast('Only authorized Administrators can publish announcements.', 'error');
+      return;
+    }
+    var existing = id ? Store.getAnnouncementById(id) : null;
+    var a = existing || {
+      title: '', category: 'Water Interruption', priority: 'Normal',
+      pinned: false, effectiveDate: '', body: ''
+    };
+    var catOpts = ANNOUNCEMENT_CATEGORIES.map(function (c) {
+      return '<option value="' + esc(c) + '"' + (c === a.category ? ' selected' : '') + '>' + esc(c) + '</option>';
+    }).join('');
+
+    var html =
+      '<form id="ann-form" novalidate>' +
+      fixedLocationBanner() +
+      '<div class="form-grid form-grid-2">' +
+      fieldInput('ann-title', 'Headline', a.title, 'text', true, 'e.g., Water supply maintenance tomorrow', 'full') +
+      '<div class="form-field"><label class="form-label" for="ann-cat">Category</label><select id="ann-cat" class="form-control">' + catOpts + '</select></div>' +
+      fieldSelect('ann-priority', 'Priority', ['Normal', 'High', 'Urgent'], a.priority, true) +
+      fieldInput('ann-date', 'Effective / Event Date (Optional)', a.effectiveDate || '', 'date', false, '', 'full') +
+      '<div class="form-field full"><label class="form-label" for="ann-body">Notice Details <span class="req">*</span></label><textarea id="ann-body" class="form-control" required placeholder="Share full timing, affected buildings, and instructions...">' + esc(a.body) + '</textarea><span class="form-error" data-error-for="ann-body" hidden></span></div>' +
+      '<div class="form-field full"><label class="remember-check"><input type="checkbox" id="ann-pinned"' + (a.pinned ? ' checked' : '') + '> Pin announcement to top of board</label></div>' +
+      '</div>' +
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>' +
+      '<button type="submit" class="btn btn-primary">' + (existing ? 'Save Changes' : 'Publish Update') + '</button>' +
+      '</div>' +
+      '</form>';
+
+    UI.openModal(existing ? 'Edit Announcement' : 'Publish Community Announcement', html, function (body) {
+      var form = body.querySelector('#ann-form');
+      body.querySelector('[data-form-cancel]').addEventListener('click', UI.closeModal);
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        clearErrors(form);
+        var title = form.querySelector('#ann-title').value.trim();
+        var text = form.querySelector('#ann-body').value.trim();
+        var ok = true;
+        if (!title) { setError(form, 'ann-title', 'Headline is required.'); ok = false; }
+        if (!text) { setError(form, 'ann-body', 'Announcement details are required.'); ok = false; }
+        if (!ok) return;
+        var payload = {
+          title: title,
+          category: form.querySelector('#ann-cat').value,
+          priority: form.querySelector('#ann-priority').value,
+          effectiveDate: form.querySelector('#ann-date').value,
+          pinned: form.querySelector('#ann-pinned').checked,
+          body: text
+        };
+        if (existing) {
+          Store.updateAnnouncement(existing.id, payload);
+          UI.showToast('Updated announcement', 'success');
+        } else {
+          var user = Auth.getCurrentUser();
+          Store.addAnnouncement(payload, user ? user.name : 'Administrator');
+          UI.showToast('Announcement published & residents notified', 'success');
+        }
+        UI.closeModal();
+      });
+    });
+  }
+
   global.Connecta.Views = {
     renderHome: renderHome,
     renderResidents: renderResidents,
@@ -2754,6 +2894,8 @@
     renderRentals: renderRentals,
     renderCallPortal: renderCallPortal,
     renderIssues: renderIssues,
+    renderAnnouncements: renderAnnouncements,
+    openAnnouncementForm: openAnnouncementForm,
     openManageIssueModal: openManageIssueModal,
     openNotificationsModal: openNotificationsModal,
     openFlatModal: openFlatModal,

@@ -113,6 +113,7 @@
         providers: providers,
         issues: Array.isArray(parsed.issues) ? parsed.issues : [],
         notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+        announcements: Array.isArray(parsed.announcements) ? parsed.announcements : seed.announcements,
         streets: Array.isArray(parsed.streets) ? parsed.streets : seed.streets,
         residents: Array.isArray(parsed.residents) ? parsed.residents : seed.residents,
         services: Array.isArray(parsed.services) ? parsed.services : seed.services,
@@ -164,7 +165,7 @@
   }
 
   function getCollection(key) {
-    if (!['residents', 'services', 'emergency', 'streets', 'buildings', 'flats', 'rentalHouses', 'serviceCategories', 'providers', 'issues', 'notifications'].includes(key)) {
+    if (!['residents', 'services', 'emergency', 'streets', 'buildings', 'flats', 'rentalHouses', 'serviceCategories', 'providers', 'issues', 'notifications', 'announcements'].includes(key)) {
       throw new Error('Unknown collection: ' + key);
     }
     return state[key];
@@ -663,11 +664,83 @@
       return clone(cur);
     },
 
+    getAnnouncements: function (opts) {
+      opts = opts || {};
+      var list = (state.announcements || []).filter(function (a) {
+        if (opts.category && opts.category !== 'all' && a.category !== opts.category) return false;
+        return true;
+      });
+      return clone(list).sort(function (a, b) {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+        return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+      });
+    },
+
+    getAnnouncementById: function (id) {
+      var found = (state.announcements || []).find(function (a) { return a.id === id; });
+      return found ? clone(found) : null;
+    },
+
+    addAnnouncement: function (payload, actorName) {
+      if (!Array.isArray(state.announcements)) state.announcements = [];
+      var now = new Date().toISOString();
+      var rec = {
+        id: generateId('ann'),
+        title: String(payload.title || '').trim(),
+        category: String(payload.category || 'Other'),
+        priority: String(payload.priority || 'Normal'),
+        pinned: Boolean(payload.pinned),
+        isDemo: false,
+        effectiveDate: String(payload.effectiveDate || ''),
+        body: String(payload.body || '').trim(),
+        publishedBy: String(actorName || 'Administrator'),
+        createdAt: now,
+        updatedAt: now
+      };
+      state.announcements.unshift(rec);
+      if (!Array.isArray(state.notifications)) state.notifications = [];
+      state.notifications.unshift({
+        id: generateId('ntf'),
+        targetRole: 'all',
+        targetUserId: '',
+        type: 'announcement',
+        complaintId: '',
+        title: 'Notice: ' + rec.title,
+        message: rec.category + (rec.effectiveDate ? ' (' + rec.effectiveDate + ')' : '') + ' — ' + rec.body.slice(0, 120),
+        readBy: [],
+        createdAt: now
+      });
+      persist();
+      return clone(rec);
+    },
+
+    updateAnnouncement: function (id, patch) {
+      var list = state.announcements || [];
+      var idx = list.findIndex(function (a) { return a.id === id; });
+      if (idx === -1) return null;
+      list[idx] = Object.assign({}, list[idx], clone(patch), {
+        id: list[idx].id,
+        updatedAt: new Date().toISOString()
+      });
+      persist();
+      return clone(list[idx]);
+    },
+
+    removeAnnouncement: function (id) {
+      var list = state.announcements || [];
+      var idx = list.findIndex(function (a) { return a.id === id; });
+      if (idx === -1) return false;
+      list.splice(idx, 1);
+      persist();
+      return true;
+    },
+
     getNotificationsForUser: function (user) {
       if (!user) return [];
       var isCoord = user.role === 'coordinator' || user.role === 'admin';
       return clone(
         (state.notifications || []).filter(function (n) {
+          if (n.targetRole === 'all') return true;
           if (n.targetUserId && n.targetUserId === user.id) return true;
           if (n.targetRole === 'coordinator' && isCoord) return true;
           return false;
@@ -698,7 +771,7 @@
       var changed = false;
       var isCoord = user.role === 'coordinator' || user.role === 'admin';
       (state.notifications || []).forEach(function (n) {
-        var relevant = (n.targetUserId && n.targetUserId === user.id) || (n.targetRole === 'coordinator' && isCoord);
+        var relevant = n.targetRole === 'all' || (n.targetUserId && n.targetUserId === user.id) || (n.targetRole === 'coordinator' && isCoord);
         if (!relevant) return;
         if (!Array.isArray(n.readBy)) n.readBy = [];
         if (n.readBy.indexOf(user.id) === -1) {
@@ -742,6 +815,7 @@
         verifiedProvidersCount: (state.providers || []).filter(function (p) { return p.verified && p.phone; }).length,
         issuesCount: (state.issues || []).length,
         openIssuesCount: (state.issues || []).filter(function (i) { return i.status !== 'Resolved'; }).length,
+        announcementsCount: (state.announcements || []).length,
         streetsCount: state.streets.length,
         servicesCount: state.services.length,
         emergencyCount: state.emergency.length
@@ -1120,6 +1194,7 @@
         providers: Array.isArray(parsed.providers) && parsed.providers.length ? parsed.providers : state.providers,
         issues: Array.isArray(parsed.issues) ? parsed.issues : state.issues,
         notifications: Array.isArray(parsed.notifications) ? parsed.notifications : state.notifications,
+        announcements: Array.isArray(parsed.announcements) ? parsed.announcements : state.announcements,
         streets: Array.isArray(parsed.streets) ? sanitizeList(parsed.streets, 'str') : state.streets,
         residents: Array.isArray(parsed.residents) ? sanitizeList(parsed.residents, 'res') : state.residents,
         services: Array.isArray(parsed.services) ? sanitizeList(parsed.services, 'srv') : state.services,

@@ -225,6 +225,47 @@
     providers: buildSeedProviders(),
     issues: [],
     notifications: [],
+    announcements: [
+      {
+        id: 'ann-demo-01',
+        title: 'Overhead Tank Cleaning & Water Schedule (Demo Notice)',
+        category: 'Water Interruption',
+        priority: 'High',
+        pinned: true,
+        isDemo: true,
+        effectiveDate: '2026-12-27',
+        body: 'Sample demo announcement: Morning water supply timing will pause briefly during quarterly overhead tank cleaning. Replace with live schedules published by the Administrator.',
+        publishedBy: 'Demo Administrator',
+        createdAt: hoursAgo(6),
+        updatedAt: hoursAgo(6)
+      },
+      {
+        id: 'ann-demo-02',
+        title: 'Common Corridor & Parking Cleaning (Demo Notice)',
+        category: 'Cleaning Schedule',
+        priority: 'Normal',
+        pinned: false,
+        isDemo: true,
+        effectiveDate: '2026-12-28',
+        body: 'Sample demo announcement: Staircase, corridor, and parking sweeping across Buildings 1–3 and Rental Building takes place every morning between 7:00 AM and 8:30 AM.',
+        publishedBy: 'Demo Administrator',
+        createdAt: hoursAgo(18),
+        updatedAt: hoursAgo(18)
+      },
+      {
+        id: 'ann-demo-03',
+        title: 'Monthly Community Meeting (Demo Notice)',
+        category: 'Community Meeting',
+        priority: 'Normal',
+        pinned: false,
+        isDemo: true,
+        effectiveDate: '2027-01-03',
+        body: 'Sample demo announcement: First-Sunday community meeting for Senjerimalai apartment owners and rental residents. Agenda includes maintenance review and service provider verification.',
+        publishedBy: 'Demo Administrator',
+        createdAt: hoursAgo(30),
+        updatedAt: hoursAgo(30)
+      }
+    ],
     streets: [
       {
         id: 'str-temple-road',

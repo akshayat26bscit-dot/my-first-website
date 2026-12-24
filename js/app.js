@@ -16,6 +16,7 @@
     'call-portal': 'Call Portal',
     services: 'Local Services',
     issues: 'Issue Portal',
+    announcements: 'Announcements',
     emergency: 'Emergency & Civic',
     manage: 'Manage Data'
   };
@@ -30,6 +31,7 @@
     callPortalCategoryId: 'all',
     issueStatusFilter: 'all',
     issueTrackQuery: '',
+    announcementCategory: 'all',
     residentFilters: {
       dirQuery: '',
       dirBuilding: 'all',
@@ -278,6 +280,7 @@
     setText('nav-count-callcats', stats.serviceCategoriesCount);
     setText('nav-count-services', stats.providersCount);
     setText('nav-count-issues', stats.issuesCount);
+    setText('nav-count-announcements', stats.announcementsCount);
     setText('nav-count-emergency', stats.emergencyCount);
     updateNotifBadge();
   }
@@ -332,6 +335,8 @@
       html = Views.renderServices(appState.serviceFilters);
     } else if (appState.view === 'issues') {
       html = Views.renderIssues(appState.issueStatusFilter, appState.issueTrackQuery);
+    } else if (appState.view === 'announcements') {
+      html = Views.renderAnnouncements(appState.announcementCategory);
     } else if (appState.view === 'emergency') {
       html = Views.renderEmergency(appState.emergencyFilters);
     } else if (appState.view === 'manage') {
@@ -818,6 +823,34 @@
         }
         Views.openManageIssueModal(id);
         break;
+      case 'ann-cat':
+        appState.announcementCategory = trigger.getAttribute('data-category') || 'all';
+        render();
+        break;
+      case 'new-announcement':
+        if (!requireAdmin()) break;
+        Views.openAnnouncementForm(null);
+        break;
+      case 'edit-announcement':
+        if (!requireAdmin()) break;
+        Views.openAnnouncementForm(id);
+        break;
+      case 'delete-announcement': {
+        if (!requireAdmin()) break;
+        var ann = Store.getAnnouncementById(id);
+        if (ann) {
+          UI.confirmDialog({
+            title: 'Delete Announcement',
+            message: 'Remove "' + ann.title + '"?',
+            confirmLabel: 'Delete Notice',
+            onConfirm: function () {
+              Store.removeAnnouncement(ann.id);
+              UI.showToast('Announcement removed', 'info');
+            }
+          });
+        }
+        break;
+      }
       case 'service-cat':
         appState.serviceFilters.category = trigger.getAttribute('data-category') || 'all';
         render();
