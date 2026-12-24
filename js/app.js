@@ -26,6 +26,7 @@
     authMode: 'login',
     globalQuery: '',
     aptBuildingFilter: 'all',
+    callPortalCategoryId: 'all',
     residentFilters: {
       dirQuery: '',
       dirBuilding: 'all',
@@ -312,7 +313,7 @@
     } else if (appState.view === 'streets') {
       html = Views.renderStreets();
     } else if (appState.view === 'call-portal') {
-      html = Views.renderCallPortal();
+      html = Views.renderCallPortal(appState.callPortalCategoryId);
     } else if (appState.view === 'services') {
       html = Views.renderServices(appState.serviceFilters);
     } else if (appState.view === 'emergency') {
@@ -652,8 +653,13 @@
         break;
       }
       case 'open-call-category':
-        appState.serviceFilters.providerCategoryId = trigger.getAttribute('data-cat-id') || 'all';
-        navigate('services');
+        appState.callPortalCategoryId = trigger.getAttribute('data-cat-id') || 'all';
+        render();
+        global.scrollTo({ top: 0, behavior: 'smooth' });
+        break;
+      case 'back-call-portal':
+        appState.callPortalCategoryId = 'all';
+        render();
         break;
       case 'provider-cat':
         appState.serviceFilters.providerCategoryId = trigger.getAttribute('data-cat-id') || 'all';

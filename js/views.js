@@ -512,9 +512,73 @@
   }
 
   /* ======================== LOCAL SERVICES ======================== */
-  /* ======================== CALL PORTAL (Prompt 15) ======================== */
-  function renderCallPortal() {
+  /* ======================== CALL PORTAL (Prompts 15 & 16) ======================== */
+  function renderCallPortalProviderCard(p) {
+    var rSum = Store.getProviderRatingSummary(p);
+    var isVerified = Boolean(p.verified && p.phone && !/^0+$/.test(p.phone.replace(/\D/g, '')) && p.phone.replace(/\D/g, '').indexOf('00000') === -1);
+    return (
+      '<article class="entity-card">' +
+      '<div class="entity-head">' +
+      '<div class="avatar avatar-blue">' + esc(p.code.replace('SP-', '')) + '</div>' +
+      '<div class="entity-title-block">' +
+      '<h3 class="entity-name">' + esc(p.name) + '</h3>' +
+      '<div class="entity-sub">' + esc(p.category + ' · ' + p.code) + '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="rating-inline">' +
+      (rSum.count ? UI.renderStars(rSum.average) + ' <span>' + rSum.average.toFixed(1) + ' (' + rSum.count + ')</span>' : '<span>No ratings yet</span>') +
+      (rSum.isDemoOnly ? '<span class="badge badge-warning">Demo Rating</span>' : '') +
+      '</div>' +
+      '<div class="badge-row">' +
+      '<span class="badge badge-info">' + esc(p.availability) + '</span>' +
+      (p.isDemo ? '<span class="badge badge-warning">Demo Profile</span>' : '') +
+      (isVerified ? '<span class="badge badge-success">Verified</span>' : '<span class="badge badge-neutral">Unverified</span>') +
+      '</div>' +
+      '<div class="entity-details">' +
+      '<div class="detail-line">' + UI.icon('clock') + '<span>' + esc(p.hours) + '</span></div>' +
+      '<div class="detail-line">' + UI.icon('briefcase') + '<span>' + esc(p.specialties || p.category) + '</span></div>' +
+      '<div class="detail-line">' + UI.icon('phone') + '<span>' + esc(isVerified ? UI.formatPhone(p.phone) : p.placeholderContact) + '</span></div>' +
+      '</div>' +
+      '<div class="entity-footer">' +
+      '<div class="card-action-group">' +
+      (isVerified
+        ? '<a class="btn btn-primary btn-sm" href="' + esc(UI.telHref(p.phone)) + '">' + UI.icon('phone') + ' Call Now</a>'
+        : '<button type="button" class="btn btn-secondary btn-sm" disabled title="Enabled once Administrator verifies a real phone number">' + UI.icon('phone') + ' Call Now</button>') +
+      '<button type="button" class="btn btn-ghost btn-sm" data-action="view-provider" data-id="' + esc(p.id) + '">Profile</button>' +
+      '</div>' +
+      (canAdmin()
+        ? '<button type="button" class="icon-btn" title="Edit / Verify provider" aria-label="Edit ' + esc(p.name) + '" data-action="edit-provider" data-id="' + esc(p.id) + '">' + UI.icon('edit') + '</button>'
+        : '') +
+      '</div>' +
+      '</article>'
+    );
+  }
+
+  function renderCallPortal(activeCategoryId) {
     var cats = Store.getProviderCategories();
+    if (activeCategoryId && activeCategoryId !== 'all') {
+      var cat = cats.find(function (c) { return c.id === activeCategoryId; });
+      if (cat) {
+        var providers = Store.getProviders({ categoryId: cat.id });
+        var cards = providers.map(renderCallPortalProviderCard).join('');
+        return (
+          '<div class="page-header">' +
+          '<div>' +
+          '<button type="button" class="btn btn-ghost btn-sm" style="margin-bottom:8px;padding-left:0;" data-action="back-call-portal">← Back to All 7 Categories</button>' +
+          '<h1 class="page-title">' + esc(cat.name) + ' Providers</h1>' +
+          '<p class="page-subtitle">' + esc(cat.description) + ' Showing ' + providers.length + ' individual provider(s) · ' + cat.verifiedCount + ' verified for calling.</p>' +
+          '</div>' +
+          '<div class="badge-row">' +
+          '<span class="badge badge-primary">' + providers.length + ' Providers</span>' +
+          '<span class="badge ' + (cat.verifiedCount > 0 ? 'badge-success' : 'badge-neutral') + '">' + cat.verifiedCount + ' Verified</span>' +
+          '</div>' +
+          '</div>' +
+          '<div class="form-alert" role="note"><strong>Privacy &amp; Verification:</strong> Call Now activates only after an Administrator enters and verifies a real provider phone number. Unverified demo listings stay disabled.</div>' +
+          '<div class="card-grid">' + cards + '</div>'
+        );
+      }
+    }
+
     var stats = Store.getStats();
     var tones = ['', 'tone-sky', 'tone-indigo', 'tone-navy'];
 
@@ -591,6 +655,8 @@
       ? '<div class="card-grid">' +
         filteredProviders.map(function (p) {
           var rSum = Store.getProviderRatingSummary(p);
+          var digits = String(p.phone || '').replace(/\D/g, '');
+          var isVerified = Boolean(p.verified && digits && !/^0+$/.test(digits) && digits.indexOf('00000') === -1);
           return (
             '<article class="entity-card">' +
             '<div class="entity-head">' +
@@ -608,15 +674,20 @@
             '<span class="badge badge-info">' + esc(p.category) + '</span>' +
             '<span class="badge badge-neutral">' + esc(p.availability) + '</span>' +
             (p.isDemo ? '<span class="badge badge-warning">Demo</span>' : '') +
-            (p.verified && p.phone ? '<span class="badge badge-success">Verified</span>' : '<span class="badge badge-neutral">Unverified</span>') +
+            (isVerified ? '<span class="badge badge-success">Verified</span>' : '<span class="badge badge-neutral">Unverified</span>') +
             '</div>' +
             '<div class="entity-details">' +
             '<div class="detail-line">' + UI.icon('clock') + '<span>' + esc(p.hours) + '</span></div>' +
             '<div class="detail-line">' + UI.icon('briefcase') + '<span>' + esc(p.specialties || p.category) + '</span></div>' +
-            '<div class="detail-line">' + UI.icon('phone') + '<span>' + esc(p.verified && p.phone ? UI.formatPhone(p.phone) : p.placeholderContact) + '</span></div>' +
+            '<div class="detail-line">' + UI.icon('phone') + '<span>' + esc(isVerified ? UI.formatPhone(p.phone) : p.placeholderContact) + '</span></div>' +
             '</div>' +
             '<div class="entity-footer">' +
-            '<button type="button" class="btn btn-secondary btn-sm" data-action="view-provider" data-id="' + esc(p.id) + '">View Profile</button>' +
+            '<div class="card-action-group">' +
+            (isVerified
+              ? '<a class="btn btn-primary btn-sm" href="' + esc(UI.telHref(p.phone)) + '">' + UI.icon('phone') + ' Call Now</a>'
+              : '<button type="button" class="btn btn-secondary btn-sm" disabled title="Unverified demo contact">' + UI.icon('phone') + ' Call Now</button>') +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="view-provider" data-id="' + esc(p.id) + '">View Profile</button>' +
+            '</div>' +
             (canAdmin()
               ? '<div class="card-action-group">' +
                 '<button type="button" class="icon-btn" title="Edit / Verify provider" aria-label="Edit ' + esc(p.name) + '" data-action="edit-provider" data-id="' + esc(p.id) + '">' + UI.icon('edit') + '</button>' +
