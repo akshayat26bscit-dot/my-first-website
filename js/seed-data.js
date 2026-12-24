@@ -25,6 +25,66 @@
     return new Date(SAMPLE_TIME_BASE - hours * 3600 * 1000).toISOString();
   }
 
+  var SEED_BUILDINGS = [
+    {
+      id: 'bld-1',
+      number: 1,
+      code: 'B1',
+      name: 'Building 1',
+      floors: 2,
+      flatsPerFloor: 5,
+      totalFlats: 10,
+      description: 'Residential Apartment Building 1 (Flats 101–105 & 201–205)'
+    },
+    {
+      id: 'bld-2',
+      number: 2,
+      code: 'B2',
+      name: 'Building 2',
+      floors: 2,
+      flatsPerFloor: 5,
+      totalFlats: 10,
+      description: 'Residential Apartment Building 2 (Flats 101–105 & 201–205)'
+    },
+    {
+      id: 'bld-3',
+      number: 3,
+      code: 'B3',
+      name: 'Building 3',
+      floors: 2,
+      flatsPerFloor: 5,
+      totalFlats: 10,
+      description: 'Residential Apartment Building 3 (Flats 101–105 & 201–205)'
+    }
+  ];
+
+  function buildSeedFlats() {
+    var list = [];
+    SEED_BUILDINGS.forEach(function (bld) {
+      for (var floor = 1; floor <= bld.floors; floor++) {
+        for (var unit = 1; unit <= bld.flatsPerFloor; unit++) {
+          var flatNumber = String(floor * 100 + unit);
+          var unitCode = bld.code + '-' + flatNumber;
+          list.push({
+            id: 'flat-' + bld.code.toLowerCase() + '-' + flatNumber,
+            buildingId: bld.id,
+            buildingNumber: bld.number,
+            buildingName: bld.name,
+            buildingCode: bld.code,
+            floor: floor,
+            flatNumber: flatNumber,
+            unitCode: unitCode,
+            status: 'Unassigned',
+            ownerName: '',
+            ownerNotes: '',
+            updatedAt: hoursAgo(12)
+          });
+        }
+      }
+    });
+    return list;
+  }
+
   global.Connecta.SEED_DATA = {
     schemaVersion: 1,
     community: {
@@ -41,6 +101,8 @@
       waterSupplyNote: 'Morning supply: 6:00 AM – 8:00 AM (alternate days)',
       wasteCollectionNote: 'Doorstep collection: Daily before 8:30 AM'
     },
+    buildings: SEED_BUILDINGS,
+    flats: buildSeedFlats(),
     streets: [
       {
         id: 'str-temple-road',

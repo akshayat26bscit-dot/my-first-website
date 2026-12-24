@@ -92,6 +92,7 @@
       '<p class="hero-desc">Maintain, organize, update, and quickly retrieve household records, local neighborhood services, and essential civic contacts for Senjerimalai residents.</p>' +
       '<div class="hero-actions">' +
       (canAdmin() ? '<button type="button" class="btn btn-accent" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' : '') +
+      '<button type="button" class="btn btn-secondary" data-action="nav" data-view="apartments">' + UI.icon('building') + ' Apartments (30 Flats)</button>' +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="residents">' + UI.icon('users') + ' Browse Directory</button>' +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="emergency">' + UI.icon('shield') + ' Emergency Numbers</button>' +
       '</div>' +
@@ -1358,9 +1359,131 @@
     });
   }
 
+  /* ======================== APARTMENTS & FLATS ======================== */
+  function renderApartments(activeBuildingId) {
+    var summary = Store.getApartmentSummary();
+    var allFlats = Store.getFlats('all');
+    var selected = activeBuildingId || 'all';
+    var buildings = summary.buildings.filter(function (b) {
+      return selected === 'all' || b.id === selected;
+    });
+
+    var pillsHtml =
+      '<button type="button" class="filter-pill ' + (selected === 'all' ? 'active' : '') + '" data-action="apt-filter" data-building="all">All Buildings (' + summary.totalFlats + ')</button>' +
+      summary.buildings.map(function (b) {
+        return (
+          '<button type="button" class="filter-pill ' + (selected === b.id ? 'active' : '') + '" data-action="apt-filter" data-building="' + esc(b.id) + '">' +
+          esc(b.name) + ' (' + b.totalFlats + ')' +
+          '</button>'
+        );
+      }).join('');
+
+    var buildingSections = buildings.map(function (b) {
+      var bFlats = allFlats.filter(function (f) { return f.buildingId === b.id; });
+      var floors = [];
+      bFlats.forEach(function (f) {
+        if (floors.indexOf(f.floor) === -1) floors.push(f.floor);
+      });
+      floors.sort(function (x, y) { return x - y; });
+
+      var floorsHtml = floors.map(function (floorNo) {
+        var floorFlats = bFlats
+          .filter(function (f) { return f.floor === floorNo; })
+          .sort(function (a, c) { return Number(a.flatNumber) - Number(c.flatNumber); });
+
+        var tiles = floorFlats.map(function (f) {
+          var statusCls = f.status === 'Sold' ? 'status-sold' : f.status === 'Unsold' ? 'status-unsold' : '';
+          var badgeCls = f.status === 'Sold' ? 'badge-primary' : f.status === 'Unsold' ? 'badge-neutral' : 'badge-info';
+          var label = f.status === 'Unassigned' ? 'Flat' : f.status;
+          return (
+            '<button type="button" class="flat-tile ' + statusCls + '" data-action="view-flat" data-id="' + esc(f.id) + '">' +
+            '<div class="flat-tile-top">' +
+            '<span class="flat-code">' + esc(f.unitCode) + '</span>' +
+            '<span class="badge ' + badgeCls + '">' + esc(label) + '</span>' +
+            '</div>' +
+            '<div class="flat-meta">' + esc(f.buildingName) + ' · Flat ' + esc(f.flatNumber) + '</div>' +
+            '<div class="flat-owner">' + esc(f.ownerName || 'No owner recorded yet') + '</div>' +
+            '</button>'
+          );
+        }).join('');
+
+        return (
+          '<div class="floor-group">' +
+          '<div class="floor-label">Floor ' + floorNo + ' (' + floorFlats.length + ' flats)</div>' +
+          '<div class="flat-grid">' + tiles + '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      return (
+        '<section class="building-card" aria-label="' + esc(b.name) + '">' +
+        '<div class="building-head">' +
+        '<div class="building-title-wrap">' +
+        '<div class="building-code-badge">' + esc(b.code) + '</div>' +
+        '<div>' +
+        '<h2 class="building-name">' + esc(b.name) + '</h2>' +
+        '<div class="building-sub">' + esc(b.description || (b.totalFlats + ' residential flats')) + '</div>' +
+        '</div>' +
+        '</div>' +
+        '<div class="badge-row">' +
+        '<span class="badge badge-primary">' + b.totalFlats + ' Flats</span>' +
+        '<span class="badge badge-neutral">Code ' + esc(b.code) + '</span>' +
+        '</div>' +
+        '</div>' +
+        floorsHtml +
+        '</section>'
+      );
+    }).join('');
+
+    return (
+      '<div class="page-header">' +
+      '<div>' +
+      '<h1 class="page-title">Apartment Structure</h1>' +
+      '<p class="page-subtitle">3 residential buildings with 10 flats each — all 30 flats displayed with individual building and flat numbers.</p>' +
+      '</div>' +
+      '</div>' +
+
+      '<section class="kpi-grid" aria-label="Apartment overview">' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Apartment Buildings</span><span class="kpi-icon navy">' + UI.icon('building') + '</span></div><div class="kpi-value">' + summary.buildingCount + '</div><div class="kpi-meta">Buildings 1, 2 &amp; 3</div></div>' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Total Flats</span><span class="kpi-icon sky">' + UI.icon('grid') + '</span></div><div class="kpi-value">' + summary.totalFlats + '</div><div class="kpi-meta">All 30 units mapped</div></div>' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Flats per Building</span><span class="kpi-icon blue">' + UI.icon('home') + '</span></div><div class="kpi-value">10</div><div class="kpi-meta">2 floors × 5 flats</div></div>' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Fixed Location</span><span class="kpi-icon navy">' + UI.icon('lock') + '</span></div><div class="kpi-value" style="font-size:1.1rem;">Senjerimalai</div><div class="kpi-meta">Coimbatore · 641665</div></div>' +
+      '</section>' +
+
+      '<div class="pill-row" role="group" aria-label="Filter by apartment building">' + pillsHtml + '</div>' +
+      '<div class="building-stack">' + buildingSections + '</div>'
+    );
+  }
+
+  function openFlatModal(flatId) {
+    var f = Store.getFlatById(flatId);
+    if (!f) return;
+    var loc = Store.getFixedLocation();
+    var html =
+      '<div class="profile-grid">' +
+      profileItem('Unit Code', f.unitCode) +
+      profileItem('Building', f.buildingName + ' (Building ' + f.buildingNumber + ')') +
+      profileItem('Floor', 'Floor ' + f.floor) +
+      profileItem('Flat Number', 'Flat ' + f.flatNumber) +
+      profileItem('Status', f.status) +
+      profileItem('Location', loc.label) +
+      profileItem('Owner Name', f.ownerName || 'Not yet entered', true) +
+      (f.ownerNotes ? profileItem('Notes', f.ownerNotes, true) : '') +
+      '</div>' +
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-secondary" id="flat-close-btn">Close</button>' +
+      '</div>';
+
+    UI.openModal('Flat ' + f.unitCode + ' Details', html, function (body) {
+      body.querySelector('#flat-close-btn').addEventListener('click', UI.closeModal);
+    });
+  }
+
   global.Connecta.Views = {
     renderHome: renderHome,
     renderResidents: renderResidents,
+    renderApartments: renderApartments,
+    openFlatModal: openFlatModal,
     renderStreets: renderStreets,
     renderServices: renderServices,
     renderEmergency: renderEmergency,

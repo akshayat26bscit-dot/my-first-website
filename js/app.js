@@ -10,6 +10,7 @@
   var VIEW_LABELS = {
     home: 'Overview',
     residents: 'Residents Directory',
+    apartments: 'Apartment Structure',
     streets: 'Streets & Blocks',
     services: 'Local Services',
     emergency: 'Emergency & Civic',
@@ -22,6 +23,7 @@
     view: 'home',
     authMode: 'login',
     globalQuery: '',
+    aptBuildingFilter: 'all',
     residentFilters: {
       query: '',
       street: 'all',
@@ -242,6 +244,7 @@
   function updateNavBadges() {
     var stats = Store.getStats();
     setText('nav-count-residents', stats.residentsCount);
+    setText('nav-count-flats', stats.flatsCount);
     setText('nav-count-streets', stats.streetsCount);
     setText('nav-count-services', stats.servicesCount);
     setText('nav-count-emergency', stats.emergencyCount);
@@ -285,6 +288,8 @@
       html = Views.renderGlobalSearch(appState.globalQuery.trim());
     } else if (appState.view === 'residents') {
       html = Views.renderResidents(appState.residentFilters);
+    } else if (appState.view === 'apartments') {
+      html = Views.renderApartments(appState.aptBuildingFilter);
     } else if (appState.view === 'streets') {
       html = Views.renderStreets();
     } else if (appState.view === 'services') {
@@ -519,6 +524,13 @@
         }
         break;
       }
+      case 'apt-filter':
+        appState.aptBuildingFilter = trigger.getAttribute('data-building') || 'all';
+        render();
+        break;
+      case 'view-flat':
+        Views.openFlatModal(id);
+        break;
       case 'nav':
         navigate(trigger.getAttribute('data-view'));
         break;

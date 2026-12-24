@@ -57,6 +57,8 @@
       return {
         schemaVersion: parsed.schemaVersion || 1,
         community: enforceFixedLocation(parsed.community),
+        buildings: Array.isArray(parsed.buildings) && parsed.buildings.length ? parsed.buildings : seed.buildings,
+        flats: Array.isArray(parsed.flats) && parsed.flats.length ? parsed.flats : seed.flats,
         streets: Array.isArray(parsed.streets) ? parsed.streets : seed.streets,
         residents: Array.isArray(parsed.residents) ? parsed.residents : seed.residents,
         services: Array.isArray(parsed.services) ? parsed.services : seed.services,
@@ -108,7 +110,7 @@
   }
 
   function getCollection(key) {
-    if (!['residents', 'services', 'emergency', 'streets'].includes(key)) {
+    if (!['residents', 'services', 'emergency', 'streets', 'buildings', 'flats'].includes(key)) {
       throw new Error('Unknown collection: ' + key);
     }
     return state[key];
@@ -153,6 +155,58 @@
       return found ? clone(found) : null;
     },
 
+    getBuildings: function () {
+      return clone(state.buildings || []);
+    },
+
+    getFlats: function (buildingId) {
+      var all = state.flats || [];
+      if (buildingId && buildingId !== 'all') {
+        return clone(all.filter(function (f) { return f.buildingId === buildingId; }));
+      }
+      return clone(all);
+    },
+
+    getFlatById: function (id) {
+      var found = (state.flats || []).find(function (f) { return f.id === id; });
+      return found ? clone(found) : null;
+    },
+
+    updateFlat: function (id, patch) {
+      var list = state.flats || [];
+      var idx = list.findIndex(function (f) { return f.id === id; });
+      if (idx === -1) return null;
+      var updated = Object.assign({}, list[idx], clone(patch), {
+        id: list[idx].id,
+        updatedAt: new Date().toISOString()
+      });
+      list[idx] = updated;
+      persist();
+      return clone(updated);
+    },
+
+    getApartmentSummary: function () {
+      var buildings = state.buildings || [];
+      var flats = state.flats || [];
+      return {
+        buildingCount: buildings.length,
+        totalFlats: flats.length,
+        buildings: buildings.map(function (b) {
+          var bFlats = flats.filter(function (f) { return f.buildingId === b.id; });
+          return {
+            id: b.id,
+            number: b.number,
+            code: b.code,
+            name: b.name,
+            floors: b.floors,
+            flatsPerFloor: b.flatsPerFloor,
+            totalFlats: bFlats.length,
+            description: b.description || ''
+          };
+        })
+      };
+    },
+
     getStats: function () {
       var committeeRoles = ['President', 'Secretary', 'Treasurer', 'Ward Representative', 'Street Coordinator'];
       var committeeCount = state.residents.filter(function (r) {
@@ -174,6 +228,8 @@
         totalMembers: totalMembers,
         ownersCount: ownersCount,
         committeeCount: committeeCount,
+        buildingsCount: (state.buildings || []).length,
+        flatsCount: (state.flats || []).length,
         streetsCount: state.streets.length,
         servicesCount: state.services.length,
         emergencyCount: state.emergency.length
@@ -542,6 +598,8 @@
       state = {
         schemaVersion: 1,
         community: enforceFixedLocation(parsed.community),
+        buildings: Array.isArray(parsed.buildings) && parsed.buildings.length ? parsed.buildings : state.buildings,
+        flats: Array.isArray(parsed.flats) && parsed.flats.length ? parsed.flats : state.flats,
         streets: Array.isArray(parsed.streets) ? sanitizeList(parsed.streets, 'str') : state.streets,
         residents: Array.isArray(parsed.residents) ? sanitizeList(parsed.residents, 'res') : state.residents,
         services: Array.isArray(parsed.services) ? sanitizeList(parsed.services, 'srv') : state.services,
