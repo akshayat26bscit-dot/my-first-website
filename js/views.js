@@ -1,0 +1,1140 @@
+/* Connecta – View Renderers & Form Modals */
+(function (global) {
+  'use strict';
+
+  global.Connecta = global.Connecta || {};
+
+  var Store = global.Connecta.Store;
+  var UI = global.Connecta.UI;
+  var esc = UI.escapeHtml;
+
+  var COMMITTEE_ROLES = [
+    'President',
+    'Secretary',
+    'Treasurer',
+    'Ward Representative',
+    'Street Coordinator'
+  ];
+  var ALL_ROLES = ['Resident'].concat(COMMITTEE_ROLES, ['Volunteer']);
+  var HOUSEHOLD_TYPES = ['Owner', 'Tenant', 'Family', 'Senior Citizen'];
+  var STATUS_OPTIONS = ['Active', 'Away', 'Vacant'];
+  var BLOOD_GROUPS = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  var AVAILABILITY_OPTIONS = ['24×7', 'Daily', 'On Call', 'Weekdays', 'Weekends'];
+  var PRIORITY_OPTIONS = ['Critical', 'High', 'Normal'];
+
+  function statusBadgeClass(status) {
+    if (status === 'Active') return 'badge-success';
+    if (status === 'Away') return 'badge-warning';
+    return 'badge-neutral';
+  }
+
+  function priorityBadgeClass(priority) {
+    if (priority === 'Critical') return 'badge-danger';
+    if (priority === 'High') return 'badge-accent';
+    return 'badge-info';
+  }
+
+  function isCommittee(role) {
+    return COMMITTEE_ROLES.indexOf(role) !== -1;
+  }
+
+  /* ======================== OVERVIEW ======================== */
+  function renderHome() {
+    var community = Store.getCommunity();
+    var stats = Store.getStats();
+    var streets = Store.getStreetSummaries();
+    var recent = Store.getRecentActivity(6);
+    var maxHouseholds = Math.max.apply(
+      null,
+      [1].concat(streets.map(function (s) { return s.households; }))
+    );
+
+    var streetRowsHtml = streets.slice(0, 6).map(function (s) {
+      var pct = Math.max(6, Math.round((s.households / maxHouseholds) * 100));
+      return (
+        '<button type="button" class="street-row" data-action="filter-street" data-street="' + esc(s.name) + '">' +
+        '<div class="street-row-head">' +
+        '<span class="street-row-name">' + esc(s.name) + '</span>' +
+        '<span class="street-row-count">' + s.households + (s.households === 1 ? ' home' : ' homes') + '</span>' +
+        '</div>' +
+        '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;"></div></div>' +
+        '</button>'
+      );
+    }).join('');
+
+    var recentHtml = recent.length
+      ? recent.map(function (item) {
+          var tone = item.type === 'emergency' ? 'red' : UI.avatarColor(item.title);
+          var tag = item.type === 'resident' ? 'Resident' : item.type === 'service' ? 'Service' : 'Civic';
+          return (
+            '<button type="button" class="recent-item" data-action="open-item" data-type="' + esc(item.type) + '" data-id="' + esc(item.id) + '">' +
+            '<div class="avatar avatar-sm avatar-' + esc(tone) + '">' + esc(UI.initials(item.title)) + '</div>' +
+            '<div class="recent-meta-wrap">' +
+            '<div class="recent-name">' + esc(item.title) + '</div>' +
+            '<div class="recent-sub">' + esc(tag + ' · ' + item.subtitle) + '</div>' +
+            '</div>' +
+            '<span class="recent-time">' + esc(UI.formatRelativeTime(item.updatedAt)) + '</span>' +
+            '</button>'
+          );
+        }).join('')
+      : '<p style="color:var(--text-muted);font-size:var(--text-sm);margin:0;">No records yet. Add your first resident to get started.</p>';
+
+    return (
+      '<section class="hero-banner">' +
+      '<div>' +
+      '<div class="hero-eyebrow">' + UI.icon('map') + ' ' + esc(community.locality + ', ' + community.city + ' · ' + community.pincode) + '</div>' +
+      '<h1 class="hero-title">' + esc(community.name) + '</h1>' +
+      '<p class="hero-desc">Maintain, organize, update, and quickly retrieve household records, local neighborhood services, and essential civic contacts for Senjerimalai residents.</p>' +
+      '<div class="hero-actions">' +
+      '<button type="button" class="btn btn-accent" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' +
+      '<button type="button" class="btn btn-secondary" data-action="nav" data-view="residents">' + UI.icon('users') + ' Browse Directory</button>' +
+      '<button type="button" class="btn btn-secondary" data-action="nav" data-view="emergency">' + UI.icon('shield') + ' Emergency Numbers</button>' +
+      '</div>' +
+      '</div>' +
+      '</section>' +
+
+      '<section class="kpi-grid" aria-label="Community directory summary">' +
+      '<button type="button" class="kpi-card" data-action="nav" data-view="residents">' +
+      '<div class="kpi-top"><span class="kpi-label">Registered Households</span><span class="kpi-icon teal">' + UI.icon('users') + '</span></div>' +
+      '<div class="kpi-value">' + stats.residentsCount + '</div>' +
+      '<div class="kpi-meta">' + stats.totalMembers + ' members · ' + stats.activeHouseholds + ' active</div>' +
+      '</button>' +
+      '<button type="button" class="kpi-card" data-action="filter-committee">' +
+      '<div class="kpi-top"><span class="kpi-label">Committee &amp; Leads</span><span class="kpi-icon terra">' + UI.icon('award') + '</span></div>' +
+      '<div class="kpi-value">' + stats.committeeCount + '</div>' +
+      '<div class="kpi-meta">Across ' + stats.streetsCount + ' streets &amp; blocks</div>' +
+      '</button>' +
+      '<button type="button" class="kpi-card" data-action="nav" data-view="services">' +
+      '<div class="kpi-top"><span class="kpi-label">Local Services</span><span class="kpi-icon blue">' + UI.icon('wrench') + '</span></div>' +
+      '<div class="kpi-value">' + stats.servicesCount + '</div>' +
+      '<div class="kpi-meta">Trusted neighborhood contacts</div>' +
+      '</button>' +
+      '<button type="button" class="kpi-card" data-action="nav" data-view="emergency">' +
+      '<div class="kpi-top"><span class="kpi-label">Emergency &amp; Civic</span><span class="kpi-icon red">' + UI.icon('shield') + '</span></div>' +
+      '<div class="kpi-value">' + stats.emergencyCount + '</div>' +
+      '<div class="kpi-meta">24×7 helplines &amp; local offices</div>' +
+      '</button>' +
+      '</section>' +
+
+      '<div class="dashboard-grid">' +
+      '<div class="stack">' +
+      '<section class="panel">' +
+      '<div class="panel-header">' +
+      '<h2 class="panel-title">Streets &amp; Blocks Coverage</h2>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-action="nav" data-view="streets">Manage Streets</button>' +
+      '</div>' +
+      '<div class="panel-body"><div class="street-row-list">' + streetRowsHtml + '</div></div>' +
+      '</section>' +
+
+      '<section class="panel">' +
+      '<div class="panel-header">' +
+      '<h2 class="panel-title">Senjerimalai Community Profile</h2>' +
+      '</div>' +
+      '<div class="panel-body">' +
+      '<dl class="info-kv-list">' +
+      '<div class="info-kv-row"><dt>Locality</dt><dd>' + esc(community.locality) + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Taluk / District</dt><dd>' + esc(community.taluk + ', ' + community.city) + '</dd></div>' +
+      '<div class="info-kv-row"><dt>State &amp; PIN</dt><dd>' + esc(community.state + ' · ' + community.pincode) + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Landmark</dt><dd>' + esc(community.landmark) + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Meeting Schedule</dt><dd>' + esc(community.meetingNote) + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Water Supply</dt><dd>' + esc(community.waterSupplyNote) + '</dd></div>' +
+      '</dl>' +
+      '</div>' +
+      '</section>' +
+      '</div>' +
+
+      '<section class="panel">' +
+      '<div class="panel-header">' +
+      '<h2 class="panel-title">Recently Updated</h2>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-action="nav" data-view="residents">View All</button>' +
+      '</div>' +
+      '<div class="panel-body"><div class="recent-list">' + recentHtml + '</div></div>' +
+      '</section>' +
+      '</div>'
+    );
+  }
+
+  /* ======================== RESIDENTS DIRECTORY ======================== */
+  function renderResidents(filters) {
+    var streets = Store.getStreetNames();
+    var list = Store.filterResidents(filters);
+    var totalCount = Store.getStats().residentsCount;
+    var viewMode = filters.viewMode || 'grid';
+    var hasFilters =
+      Boolean(filters.query) ||
+      filters.street !== 'all' ||
+      filters.householdType !== 'all' ||
+      filters.status !== 'all' ||
+      filters.role !== 'all';
+
+    var streetOpts = '<option value="all">All Streets</option>' +
+      streets.map(function (st) {
+        return '<option value="' + esc(st) + '"' + (filters.street === st ? ' selected' : '') + '>' + esc(st) + '</option>';
+      }).join('');
+
+    var typeOpts = '<option value="all">All Types</option>' +
+      HOUSEHOLD_TYPES.map(function (t) {
+        return '<option value="' + esc(t) + '"' + (filters.householdType === t ? ' selected' : '') + '>' + esc(t) + '</option>';
+      }).join('');
+
+    var statusOpts = '<option value="all">All Status</option>' +
+      STATUS_OPTIONS.map(function (st) {
+        return '<option value="' + esc(st) + '"' + (filters.status === st ? ' selected' : '') + '>' + esc(st) + '</option>';
+      }).join('');
+
+    var roleOpts =
+      '<option value="all"' + (filters.role === 'all' ? ' selected' : '') + '>All Roles</option>' +
+      '<option value="__committee__"' + (filters.role === '__committee__' ? ' selected' : '') + '>Committee Members</option>' +
+      ALL_ROLES.map(function (role) {
+        return '<option value="' + esc(role) + '"' + (filters.role === role ? ' selected' : '') + '>' + esc(role) + '</option>';
+      }).join('');
+
+    var sortOpts = [
+      ['name-asc', 'Name: A–Z'],
+      ['name-desc', 'Name: Z–A'],
+      ['street', 'Street & Door No.'],
+      ['door', 'Door No.'],
+      ['recent', 'Recently Updated']
+    ].map(function (pair) {
+      return '<option value="' + pair[0] + '"' + (filters.sort === pair[0] ? ' selected' : '') + '>' + pair[1] + '</option>';
+    }).join('');
+
+    var bodyHtml = '';
+    if (!list.length) {
+      bodyHtml =
+        '<div class="empty-state">' +
+        '<div class="empty-icon">' + UI.icon('users') + '</div>' +
+        '<h3 class="empty-title">No matching residents found</h3>' +
+        '<p class="empty-desc">Try adjusting your search or filter criteria, or add a new household record to the directory.</p>' +
+        (hasFilters
+          ? '<button type="button" class="btn btn-secondary" data-action="reset-resident-filters">Clear Filters</button> '
+          : '') +
+        '<button type="button" class="btn btn-primary" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' +
+        '</div>';
+    } else if (viewMode === 'table') {
+      var rowsHtml = list.map(function (r) {
+        return (
+          '<tr>' +
+          '<td>' +
+          '<div class="table-primary-cell">' +
+          '<div class="avatar avatar-sm avatar-' + UI.avatarColor(r.name) + '">' + esc(UI.initials(r.name)) + '</div>' +
+          '<div>' +
+          '<button type="button" class="table-name-btn" data-action="view-resident" data-id="' + esc(r.id) + '">' + esc(r.name) + '</button>' +
+          '<div class="table-sub">' + esc(r.occupation || r.householdType) + '</div>' +
+          '</div>' +
+          '</div>' +
+          '</td>' +
+          '<td><strong>' + esc(r.doorNo) + '</strong><div class="table-sub">' + esc(r.street) + '</div></td>' +
+          '<td>' +
+          '<span class="badge ' + (isCommittee(r.role) ? 'badge-accent' : 'badge-neutral') + '">' + esc(r.role) + '</span>' +
+          '</td>' +
+          '<td><a href="' + esc(UI.telHref(r.phone)) + '">' + esc(UI.formatPhone(r.phone)) + '</a></td>' +
+          '<td><span class="badge ' + statusBadgeClass(r.status) + '">' + esc(r.status) + '</span></td>' +
+          '<td>' +
+          '<div class="card-action-group">' +
+          '<button type="button" class="icon-btn" title="Copy phone" aria-label="Copy phone for ' + esc(r.name) + '" data-action="copy" data-value="' + esc(r.phone) + '" data-label="Phone number">' + UI.icon('copy') + '</button>' +
+          '<button type="button" class="icon-btn" title="Edit resident" aria-label="Edit ' + esc(r.name) + '" data-action="edit-resident" data-id="' + esc(r.id) + '">' + UI.icon('edit') + '</button>' +
+          '<button type="button" class="icon-btn" title="Delete resident" aria-label="Delete ' + esc(r.name) + '" data-action="delete-resident" data-id="' + esc(r.id) + '">' + UI.icon('trash') + '</button>' +
+          '</div>' +
+          '</td>' +
+          '</tr>'
+        );
+      }).join('');
+
+      bodyHtml =
+        '<div class="table-wrap">' +
+        '<table class="data-table">' +
+        '<thead><tr><th>Resident</th><th>Address</th><th>Role</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead>' +
+        '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>' +
+        '</div>';
+    } else {
+      var cardsHtml = list.map(function (r) {
+        return renderResidentCard(r);
+      }).join('');
+      bodyHtml = '<div class="card-grid">' + cardsHtml + '</div>';
+    }
+
+    return (
+      '<div class="page-header">' +
+      '<div>' +
+      '<h1 class="page-title">Residents Directory</h1>' +
+      '<p class="page-subtitle">Senjerimalai households, contact details, family counts, and committee roles.</p>' +
+      '</div>' +
+      '<div class="page-actions">' +
+      '<button type="button" class="btn btn-secondary" data-action="export-csv">' + UI.icon('download') + ' Export CSV</button>' +
+      '<button type="button" class="btn btn-primary" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="toolbar">' +
+      '<div class="toolbar-group">' +
+      '<input type="search" class="filter-input" id="res-filter-query" placeholder="Filter by name, door no., phone, blood group..." value="' + esc(filters.query) + '" aria-label="Filter residents">' +
+      '<select class="filter-select" id="res-filter-street" aria-label="Filter by street">' + streetOpts + '</select>' +
+      '<select class="filter-select" id="res-filter-type" aria-label="Filter by household type">' + typeOpts + '</select>' +
+      '<select class="filter-select" id="res-filter-status" aria-label="Filter by residency status">' + statusOpts + '</select>' +
+      '<select class="filter-select" id="res-filter-role" aria-label="Filter by role">' + roleOpts + '</select>' +
+      '<select class="filter-select" id="res-filter-sort" aria-label="Sort residents">' + sortOpts + '</select>' +
+      '</div>' +
+      '<div class="view-toggle" role="group" aria-label="Display mode">' +
+      '<button type="button" class="' + (viewMode === 'grid' ? 'active' : '') + '" data-action="set-resident-view" data-mode="grid" aria-pressed="' + (viewMode === 'grid') + '">' + UI.icon('grid') + ' Cards</button>' +
+      '<button type="button" class="' + (viewMode === 'table' ? 'active' : '') + '" data-action="set-resident-view" data-mode="table" aria-pressed="' + (viewMode === 'table') + '">' + UI.icon('list') + ' Table</button>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="results-bar">' +
+      '<span>Showing <strong>' + list.length + '</strong> of <strong>' + totalCount + '</strong> households</span>' +
+      (hasFilters
+        ? '<button type="button" class="btn btn-ghost btn-sm" data-action="reset-resident-filters">Reset filters</button>'
+        : '<span>Updated locally in browser storage</span>') +
+      '</div>' +
+
+      bodyHtml
+    );
+  }
+
+  function renderResidentCard(r) {
+    return (
+      '<article class="entity-card">' +
+      '<div class="entity-head">' +
+      '<div class="avatar avatar-' + UI.avatarColor(r.name) + '">' + esc(UI.initials(r.name)) + '</div>' +
+      '<div class="entity-title-block">' +
+      '<h3 class="entity-name">' + esc(r.name) + '</h3>' +
+      '<div class="entity-sub">Door ' + esc(r.doorNo) + ' · ' + esc(r.street) + '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="badge-row">' +
+      '<span class="badge ' + statusBadgeClass(r.status) + '">' + esc(r.status) + '</span>' +
+      '<span class="badge ' + (isCommittee(r.role) ? 'badge-accent' : 'badge-primary') + '">' + esc(r.role) + '</span>' +
+      '<span class="badge badge-neutral">' + esc(r.householdType) + '</span>' +
+      (r.bloodGroup ? '<span class="badge badge-danger">' + esc(r.bloodGroup) + '</span>' : '') +
+      '</div>' +
+      '<div class="entity-details">' +
+      '<div class="detail-line">' + UI.icon('phone') + '<span>' + esc(UI.formatPhone(r.phone)) + '</span></div>' +
+      (r.occupation ? '<div class="detail-line">' + UI.icon('briefcase') + '<span>' + esc(r.occupation) + '</span></div>' : '') +
+      '<div class="detail-line">' + UI.icon('users') + '<span>' + (Number(r.familyCount) || 0) + ' family member(s)</span></div>' +
+      '</div>' +
+      '<div class="entity-footer">' +
+      '<div class="card-action-group">' +
+      '<a class="btn btn-secondary btn-sm" href="' + esc(UI.telHref(r.phone)) + '">' + UI.icon('phone') + ' Call</a>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-action="view-resident" data-id="' + esc(r.id) + '">View</button>' +
+      '</div>' +
+      '<div class="card-action-group">' +
+      '<button type="button" class="icon-btn" title="Edit" aria-label="Edit ' + esc(r.name) + '" data-action="edit-resident" data-id="' + esc(r.id) + '">' + UI.icon('edit') + '</button>' +
+      '<button type="button" class="icon-btn" title="Delete" aria-label="Delete ' + esc(r.name) + '" data-action="delete-resident" data-id="' + esc(r.id) + '">' + UI.icon('trash') + '</button>' +
+      '</div>' +
+      '</div>' +
+      '</article>'
+    );
+  }
+
+  /* ======================== STREETS & BLOCKS ======================== */
+  function renderStreets() {
+    var summaries = Store.getStreetSummaries();
+    var streetsRaw = Store.getAll('streets');
+    var managedIds = {};
+    streetsRaw.forEach(function (st) { managedIds[st.id] = true; });
+
+    var cardsHtml = summaries.map(function (s) {
+      var isManaged = Boolean(managedIds[s.id]);
+      return (
+        '<article class="entity-card">' +
+        '<div class="entity-head">' +
+        '<div class="avatar avatar-teal">' + esc(s.code.slice(0, 2).toUpperCase()) + '</div>' +
+        '<div class="entity-title-block">' +
+        '<h3 class="entity-name">' + esc(s.name) + '</h3>' +
+        '<div class="entity-sub">' + esc(s.zone || 'Residential Block') + '</div>' +
+        '</div>' +
+        '</div>' +
+        (s.description ? '<p style="margin:0;font-size:var(--text-xs);color:var(--text-secondary);">' + esc(s.description) + '</p>' : '') +
+        '<div class="street-stats-row">' +
+        '<div><div class="street-stat-val">' + s.households + '</div><div class="street-stat-lbl">Households</div></div>' +
+        '<div><div class="street-stat-val">' + s.members + '</div><div class="street-stat-lbl">Members</div></div>' +
+        '<div><div class="street-stat-val">' + s.owners + '/' + s.tenants + '</div><div class="street-stat-lbl">Own / Rent</div></div>' +
+        '</div>' +
+        '<div class="entity-details">' +
+        '<div class="detail-line">' + UI.icon('award') + '<span>Coordinator: ' + esc(s.coordinator || 'Not assigned') + '</span></div>' +
+        '</div>' +
+        '<div class="entity-footer">' +
+        '<div class="card-action-group">' +
+        '<button type="button" class="btn btn-primary btn-sm" data-action="filter-street" data-street="' + esc(s.name) + '">View Residents</button>' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-action="new-resident" data-street="' + esc(s.name) + '">' + UI.icon('plus') + ' Add</button>' +
+        '</div>' +
+        (isManaged
+          ? '<div class="card-action-group">' +
+            '<button type="button" class="icon-btn" title="Edit street" aria-label="Edit ' + esc(s.name) + '" data-action="edit-street" data-id="' + esc(s.id) + '">' + UI.icon('edit') + '</button>' +
+            '<button type="button" class="icon-btn" title="Delete street" aria-label="Delete ' + esc(s.name) + '" data-action="delete-street" data-id="' + esc(s.id) + '">' + UI.icon('trash') + '</button>' +
+            '</div>'
+          : '<span class="badge badge-neutral">Unlisted</span>') +
+        '</div>' +
+        '</article>'
+      );
+    }).join('');
+
+    return (
+      '<div class="page-header">' +
+      '<div>' +
+      '<h1 class="page-title">Streets &amp; Blocks</h1>' +
+      '<p class="page-subtitle">Organize Senjerimalai by street, lane, or residential cluster for rapid lookup.</p>' +
+      '</div>' +
+      '<div class="page-actions">' +
+      '<button type="button" class="btn btn-primary" data-action="new-street">' + UI.icon('plus') + ' Add Street / Block</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="card-grid">' + cardsHtml + '</div>'
+    );
+  }
+
+  /* ======================== LOCAL SERVICES ======================== */
+  function renderServices(filters) {
+    var categories = Store.getServiceCategories();
+    var list = Store.filterServices(filters);
+    var activeCat = filters.category || 'all';
+
+    var pillsHtml =
+      '<button type="button" class="filter-pill ' + (activeCat === 'all' ? 'active' : '') + '" data-action="service-cat" data-category="all">All</button>' +
+      categories.map(function (cat) {
+        return (
+          '<button type="button" class="filter-pill ' + (activeCat === cat ? 'active' : '') + '" data-action="service-cat" data-category="' + esc(cat) + '">' +
+          esc(cat) +
+          '</button>'
+        );
+      }).join('');
+
+    var bodyHtml = list.length
+      ? '<div class="card-grid">' + list.map(renderServiceCard).join('') + '</div>'
+      : '<div class="empty-state">' +
+        '<div class="empty-icon">' + UI.icon('wrench') + '</div>' +
+        '<h3 class="empty-title">No matching services</h3>' +
+        '<p class="empty-desc">Try another category or add a trusted local vendor for Senjerimalai residents.</p>' +
+        '<button type="button" class="btn btn-primary" data-action="new-service">' + UI.icon('plus') + ' Add Service</button>' +
+        '</div>';
+
+    return (
+      '<div class="page-header">' +
+      '<div>' +
+      '<h1 class="page-title">Local Services Directory</h1>' +
+      '<p class="page-subtitle">Electricians, plumbers, groceries, pharmacies, transport, and home services around Senjerimalai.</p>' +
+      '</div>' +
+      '<div class="page-actions">' +
+      '<button type="button" class="btn btn-primary" data-action="new-service">' + UI.icon('plus') + ' Add Service</button>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="toolbar">' +
+      '<input type="search" class="filter-input" id="srv-filter-query" placeholder="Search services, contact person, street..." value="' + esc(filters.query) + '" aria-label="Search local services">' +
+      '</div>' +
+
+      '<div class="pill-row" role="group" aria-label="Service categories">' + pillsHtml + '</div>' +
+      '<div class="results-bar"><span>Showing <strong>' + list.length + '</strong> local service listing(s)</span></div>' +
+      bodyHtml
+    );
+  }
+
+  function renderServiceCard(s) {
+    return (
+      '<article class="entity-card">' +
+      '<div class="entity-head">' +
+      '<div class="avatar avatar-blue">' + esc(UI.initials(s.name)) + '</div>' +
+      '<div class="entity-title-block">' +
+      '<h3 class="entity-name">' + esc(s.name) + '</h3>' +
+      '<div class="entity-sub">' + esc(s.contactPerson || s.category) + '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="badge-row">' +
+      '<span class="badge badge-info">' + esc(s.category) + '</span>' +
+      '<span class="badge badge-success">' + esc(s.availability || 'Daily') + '</span>' +
+      '</div>' +
+      '<div class="entity-details">' +
+      '<div class="detail-line">' + UI.icon('phone') + '<span>' + esc(UI.formatPhone(s.phone)) + '</span></div>' +
+      '<div class="detail-line">' + UI.icon('map') + '<span>' + esc(s.street || 'Senjerimalai') + '</span></div>' +
+      (s.hours ? '<div class="detail-line">' + UI.icon('clock') + '<span>' + esc(s.hours) + '</span></div>' : '') +
+      '</div>' +
+      (s.notes ? '<p style="margin:0;font-size:var(--text-xs);color:var(--text-muted);">' + esc(s.notes) + '</p>' : '') +
+      '<div class="entity-footer">' +
+      '<div class="card-action-group">' +
+      '<a class="btn btn-primary btn-sm" href="' + esc(UI.telHref(s.phone)) + '">' + UI.icon('phone') + ' Call</a>' +
+      '<button type="button" class="btn btn-secondary btn-sm" data-action="copy" data-value="' + esc(s.phone) + '" data-label="Service number">' + UI.icon('copy') + ' Copy</button>' +
+      '</div>' +
+      '<div class="card-action-group">' +
+      '<button type="button" class="icon-btn" title="Edit service" aria-label="Edit ' + esc(s.name) + '" data-action="edit-service" data-id="' + esc(s.id) + '">' + UI.icon('edit') + '</button>' +
+      '<button type="button" class="icon-btn" title="Delete service" aria-label="Delete ' + esc(s.name) + '" data-action="delete-service" data-id="' + esc(s.id) + '">' + UI.icon('trash') + '</button>' +
+      '</div>' +
+      '</div>' +
+      '</article>'
+    );
+  }
+
+  /* ======================== EMERGENCY & CIVIC ======================== */
+  function renderEmergency(filters) {
+    var categories = Store.getEmergencyCategories();
+    var list = Store.filterEmergency(filters);
+    var activeCat = filters.category || 'all';
+
+    var pillsHtml =
+      '<button type="button" class="filter-pill ' + (activeCat === 'all' ? 'active' : '') + '" data-action="emg-cat" data-category="all">All</button>' +
+      categories.map(function (cat) {
+        return (
+          '<button type="button" class="filter-pill ' + (activeCat === cat ? 'active' : '') + '" data-action="emg-cat" data-category="' + esc(cat) + '">' +
+          esc(cat) +
+          '</button>'
+        );
+      }).join('');
+
+    var bodyHtml = list.length
+      ? '<div class="card-grid">' + list.map(renderEmergencyCard).join('') + '</div>'
+      : '<div class="empty-state">' +
+        '<div class="empty-icon">' + UI.icon('shield') + '</div>' +
+        '<h3 class="empty-title">No matching emergency contacts</h3>' +
+        '<p class="empty-desc">Clear the filter or add a local civic/emergency helpline.</p>' +
+        '</div>';
+
+    return (
+      '<div class="page-header">' +
+      '<div>' +
+      '<h1 class="page-title">Emergency &amp; Civic Contacts</h1>' +
+      '<p class="page-subtitle">Quick-dial national helplines, utilities, and Senjerimalai civic offices.</p>' +
+      '</div>' +
+      '<div class="page-actions">' +
+      '<button type="button" class="btn btn-primary" data-action="new-emergency">' + UI.icon('plus') + ' Add Contact</button>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="pill-row" role="group" aria-label="Emergency categories">' + pillsHtml + '</div>' +
+      bodyHtml
+    );
+  }
+
+  function renderEmergencyCard(e) {
+    var critical = e.priority === 'Critical';
+    return (
+      '<article class="entity-card emergency-card ' + (critical ? 'priority-critical' : '') + '">' +
+      '<div class="entity-head">' +
+      '<div class="entity-title-block">' +
+      '<div class="badge-row" style="margin-bottom:6px;">' +
+      '<span class="badge ' + priorityBadgeClass(e.priority) + '">' + esc(e.priority || 'Normal') + '</span>' +
+      '<span class="badge badge-neutral">' + esc(e.category) + '</span>' +
+      '</div>' +
+      '<h3 class="entity-name">' + esc(e.name) + '</h3>' +
+      '<div class="emergency-number">' + esc(e.number) + '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="entity-details">' +
+      '<div class="detail-line">' + UI.icon('clock') + '<span>' + esc(e.availability || '24×7') + '</span></div>' +
+      (e.address ? '<div class="detail-line">' + UI.icon('map') + '<span>' + esc(e.address) + '</span></div>' : '') +
+      '</div>' +
+      (e.notes ? '<p style="margin:0;font-size:var(--text-xs);color:var(--text-muted);">' + esc(e.notes) + '</p>' : '') +
+      '<div class="entity-footer">' +
+      '<div class="card-action-group">' +
+      '<a class="btn ' + (critical ? 'btn-danger' : 'btn-primary') + ' btn-sm" href="' + esc(UI.telHref(e.number)) + '">' + UI.icon('phone') + ' Call Now</a>' +
+      '<button type="button" class="btn btn-secondary btn-sm" data-action="copy" data-value="' + esc(e.number) + '" data-label="Helpline">' + UI.icon('copy') + ' Copy</button>' +
+      '</div>' +
+      '<div class="card-action-group">' +
+      '<button type="button" class="icon-btn" title="Edit contact" aria-label="Edit ' + esc(e.name) + '" data-action="edit-emergency" data-id="' + esc(e.id) + '">' + UI.icon('edit') + '</button>' +
+      '<button type="button" class="icon-btn" title="Delete contact" aria-label="Delete ' + esc(e.name) + '" data-action="delete-emergency" data-id="' + esc(e.id) + '">' + UI.icon('trash') + '</button>' +
+      '</div>' +
+      '</div>' +
+      '</article>'
+    );
+  }
+
+  /* ======================== MANAGE DATA ======================== */
+  function renderManage() {
+    var community = Store.getCommunity();
+    var stats = Store.getStats();
+    var storageOk = Store.isStorageAvailable();
+
+    return (
+      '<div class="page-header">' +
+      '<div>' +
+      '<h1 class="page-title">Manage Directory Data</h1>' +
+      '<p class="page-subtitle">Back up, export, import, or reset your local Senjerimalai community directory.</p>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="manage-grid">' +
+      '<section class="panel">' +
+      '<div class="panel-header"><h2 class="panel-title">Export &amp; Backup</h2></div>' +
+      '<div class="panel-body">' +
+      '<p style="margin:0;color:var(--text-secondary);font-size:var(--text-sm);">Download a printable spreadsheet of resident records (CSV) or save a complete JSON backup including streets, services, and emergency contacts.</p>' +
+      '<div class="manage-actions">' +
+      '<button type="button" class="btn btn-primary" data-action="export-csv">' + UI.icon('download') + ' Export Residents CSV</button>' +
+      '<button type="button" class="btn btn-secondary" data-action="export-json">' + UI.icon('download') + ' Backup All (JSON)</button>' +
+      '</div>' +
+      '</div>' +
+      '</section>' +
+
+      '<section class="panel">' +
+      '<div class="panel-header"><h2 class="panel-title">Restore &amp; Reset</h2></div>' +
+      '<div class="panel-body">' +
+      '<p style="margin:0;color:var(--text-secondary);font-size:var(--text-sm);">Restore records from a previously exported Connecta JSON backup file, or reset back to the initial Senjerimalai sample directory.</p>' +
+      '<div class="manage-actions">' +
+      '<button type="button" class="btn btn-secondary" data-action="import-json">' + UI.icon('upload') + ' Import JSON Backup</button>' +
+      '<button type="button" class="btn btn-danger-soft" data-action="reset-data">' + UI.icon('refresh') + ' Reset Sample Data</button>' +
+      '</div>' +
+      '</div>' +
+      '</section>' +
+
+      '<section class="panel">' +
+      '<div class="panel-header"><h2 class="panel-title">Directory Inventory</h2></div>' +
+      '<div class="panel-body">' +
+      '<dl class="info-kv-list">' +
+      '<div class="info-kv-row"><dt>Households / Residents</dt><dd>' + stats.residentsCount + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Total Recorded Members</dt><dd>' + stats.totalMembers + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Streets &amp; Blocks</dt><dd>' + stats.streetsCount + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Local Services</dt><dd>' + stats.servicesCount + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Emergency &amp; Civic</dt><dd>' + stats.emergencyCount + '</dd></div>' +
+      '</dl>' +
+      '</div>' +
+      '</section>' +
+
+      '<section class="panel">' +
+      '<div class="panel-header"><h2 class="panel-title">Community &amp; Storage Status</h2></div>' +
+      '<div class="panel-body">' +
+      '<dl class="info-kv-list">' +
+      '<div class="info-kv-row"><dt>Community</dt><dd>' + esc(community.name) + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Location</dt><dd>' + esc(community.locality + ', ' + community.city + ' ' + community.pincode) + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Persistence</dt><dd>' + (storageOk ? 'Browser localStorage (Active)' : 'Session memory only') + '</dd></div>' +
+      '<div class="info-kv-row"><dt>Storage Key</dt><dd><code>' + esc(Store.STORAGE_KEY) + '</code></dd></div>' +
+      '</dl>' +
+      '</div>' +
+      '</section>' +
+      '</div>'
+    );
+  }
+
+  /* ======================== GLOBAL SEARCH ======================== */
+  function renderGlobalSearch(query) {
+    var results = Store.globalSearch(query);
+    var total = results.residents.length + results.services.length + results.emergency.length;
+
+    if (!total) {
+      return (
+        '<div class="page-header">' +
+        '<div><h1 class="page-title">Search Results</h1>' +
+        '<p class="page-subtitle">No entries matched "' + esc(query) + '".</p></div>' +
+        '<button type="button" class="btn btn-secondary" data-action="clear-global-search">Clear Search</button>' +
+        '</div>' +
+        '<div class="empty-state">' +
+        '<div class="empty-icon">' + UI.icon('search') + '</div>' +
+        '<h3 class="empty-title">Nothing found</h3>' +
+        '<p class="empty-desc">Try searching by resident name, door number, street name, occupation, phone number, or service category.</p>' +
+        '</div>'
+      );
+    }
+
+    var html =
+      '<div class="page-header">' +
+      '<div>' +
+      '<h1 class="page-title">Search: "' + esc(query) + '"</h1>' +
+      '<p class="page-subtitle">Found <strong>' + total + '</strong> matching entry/entries across Connecta.</p>' +
+      '</div>' +
+      '<button type="button" class="btn btn-secondary" data-action="clear-global-search">Clear Search</button>' +
+      '</div>';
+
+    if (results.residents.length) {
+      html +=
+        '<section class="search-section">' +
+        '<h2 class="search-section-title">' + UI.icon('users') + ' Residents (' + results.residents.length + ')</h2>' +
+        '<div class="card-grid">' + results.residents.map(renderResidentCard).join('') + '</div>' +
+        '</section>';
+    }
+    if (results.services.length) {
+      html +=
+        '<section class="search-section">' +
+        '<h2 class="search-section-title">' + UI.icon('wrench') + ' Local Services (' + results.services.length + ')</h2>' +
+        '<div class="card-grid">' + results.services.map(renderServiceCard).join('') + '</div>' +
+        '</section>';
+    }
+    if (results.emergency.length) {
+      html +=
+        '<section class="search-section">' +
+        '<h2 class="search-section-title">' + UI.icon('shield') + ' Emergency &amp; Civic (' + results.emergency.length + ')</h2>' +
+        '<div class="card-grid">' + results.emergency.map(renderEmergencyCard).join('') + '</div>' +
+        '</section>';
+    }
+
+    return html;
+  }
+
+  /* ======================== MODALS & FORMS ======================== */
+  function openQuickAddChooser() {
+    var html =
+      '<div class="chooser-grid">' +
+      '<button type="button" class="chooser-card" data-choice="resident">' +
+      '<span class="kpi-icon teal">' + UI.icon('users') + '</span>' +
+      '<div><div class="chooser-title">Add Resident / Household</div><div class="chooser-desc">Register a family, owner, tenant, or committee member.</div></div>' +
+      '</button>' +
+      '<button type="button" class="chooser-card" data-choice="service">' +
+      '<span class="kpi-icon blue">' + UI.icon('wrench') + '</span>' +
+      '<div><div class="chooser-title">Add Local Service</div><div class="chooser-desc">Electrician, plumber, shop, water supplier, or transport.</div></div>' +
+      '</button>' +
+      '<button type="button" class="chooser-card" data-choice="emergency">' +
+      '<span class="kpi-icon red">' + UI.icon('shield') + '</span>' +
+      '<div><div class="chooser-title">Add Emergency / Civic Contact</div><div class="chooser-desc">Helpline, hospital, utility feeder, or panchayat office.</div></div>' +
+      '</button>' +
+      '<button type="button" class="chooser-card" data-choice="street">' +
+      '<span class="kpi-icon terra">' + UI.icon('map') + '</span>' +
+      '<div><div class="chooser-title">Add Street / Block</div><div class="chooser-desc">Create a new street or residential cluster in Senjerimalai.</div></div>' +
+      '</button>' +
+      '</div>';
+
+    UI.openModal('Add to Connecta', html, function (body) {
+      body.querySelectorAll('[data-choice]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var choice = btn.getAttribute('data-choice');
+          UI.closeModal();
+          if (choice === 'resident') openResidentForm(null);
+          else if (choice === 'service') openServiceForm(null);
+          else if (choice === 'emergency') openEmergencyForm(null);
+          else if (choice === 'street') openStreetForm(null);
+        });
+      });
+    });
+  }
+
+  function openResidentProfile(id) {
+    var r = Store.getById('residents', id);
+    if (!r) return;
+
+    var html =
+      '<div class="profile-hero">' +
+      '<div class="avatar avatar-lg avatar-' + UI.avatarColor(r.name) + '">' + esc(UI.initials(r.name)) + '</div>' +
+      '<div>' +
+      '<h3 class="profile-name">' + esc(r.name) + '</h3>' +
+      '<div class="profile-sub">Door ' + esc(r.doorNo) + ', ' + esc(r.street) + ', Senjerimalai</div>' +
+      '<div class="badge-row">' +
+      '<span class="badge ' + statusBadgeClass(r.status) + '">' + esc(r.status) + '</span>' +
+      '<span class="badge ' + (isCommittee(r.role) ? 'badge-accent' : 'badge-primary') + '">' + esc(r.role) + '</span>' +
+      '<span class="badge badge-neutral">' + esc(r.householdType) + '</span>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="profile-quick-actions">' +
+      '<a class="btn btn-primary btn-sm" href="' + esc(UI.telHref(r.phone)) + '">' + UI.icon('phone') + ' Call Primary</a>' +
+      '<button type="button" class="btn btn-secondary btn-sm" data-prof-copy="' + esc(r.phone) + '">' + UI.icon('copy') + ' Copy Phone</button>' +
+      (r.email ? '<a class="btn btn-secondary btn-sm" href="mailto:' + esc(r.email) + '">' + UI.icon('mail') + ' Email</a>' : '') +
+      '</div>' +
+
+      '<div class="profile-grid">' +
+      profileItem('Primary Phone', UI.formatPhone(r.phone)) +
+      profileItem('Alternate Phone', r.altPhone ? UI.formatPhone(r.altPhone) : '—') +
+      profileItem('Email', r.email || '—') +
+      profileItem('Family Members', String(Number(r.familyCount) || 0)) +
+      profileItem('Blood Group', r.bloodGroup || '—') +
+      profileItem('Vehicle No.', r.vehicleNo || '—') +
+      profileItem('Occupation / Skills', r.occupation || '—') +
+      profileItem('Last Updated', UI.formatRelativeTime(r.updatedAt)) +
+      (r.notes ? profileItem('Notes', r.notes, true) : '') +
+      '</div>' +
+
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-danger-soft" id="prof-delete-btn">' + UI.icon('trash') + ' Delete</button>' +
+      '<button type="button" class="btn btn-primary" id="prof-edit-btn">' + UI.icon('edit') + ' Edit Resident</button>' +
+      '</div>';
+
+    UI.openModal('Resident Profile', html, function (body) {
+      var copyBtn = body.querySelector('[data-prof-copy]');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          UI.copyText(copyBtn.getAttribute('data-prof-copy'), 'Phone number');
+        });
+      }
+      body.querySelector('#prof-edit-btn').addEventListener('click', function () {
+        UI.closeModal();
+        openResidentForm(r);
+      });
+      body.querySelector('#prof-delete-btn').addEventListener('click', function () {
+        UI.closeModal();
+        confirmDeleteResident(r);
+      });
+    });
+  }
+
+  function profileItem(label, value, full) {
+    return (
+      '<div class="profile-item' + (full ? ' full' : '') + '">' +
+      '<div class="profile-item-label">' + esc(label) + '</div>' +
+      '<div class="profile-item-value">' + esc(value) + '</div>' +
+      '</div>'
+    );
+  }
+
+  function openResidentForm(existing, defaultStreet) {
+    var r = existing || {
+      name: '', doorNo: '', street: defaultStreet || (Store.getStreetNames()[0] || 'Temple Road'),
+      householdType: 'Owner', status: 'Active', role: 'Resident',
+      phone: '', altPhone: '', email: '', familyCount: 1,
+      vehicleNo: '', bloodGroup: '', occupation: '', notes: ''
+    };
+    var streets = Store.getStreetNames();
+    if (r.street && streets.indexOf(r.street) === -1) streets.unshift(r.street);
+
+    var html =
+      '<form id="resident-form" novalidate>' +
+      '<div id="res-dup-warning" class="form-alert" hidden></div>' +
+      '<div class="form-grid form-grid-2">' +
+      fieldInput('res-name', 'Full Name', r.name, 'text', true, 'e.g., Senthil Kumar R', 'full') +
+      fieldInput('res-door', 'Door / House No.', r.doorNo, 'text', true, 'e.g., 12A') +
+      fieldSelect('res-street', 'Street / Block', streets, r.street, true) +
+      fieldSelect('res-type', 'Household Type', HOUSEHOLD_TYPES, r.householdType, true) +
+      fieldSelect('res-status', 'Residency Status', STATUS_OPTIONS, r.status, true) +
+      fieldSelect('res-role', 'Community Role', ALL_ROLES, r.role, false, 'full') +
+      fieldInput('res-phone', 'Primary Phone', r.phone, 'tel', true, '10-digit mobile number') +
+      fieldInput('res-alt-phone', 'Alternate Phone', r.altPhone, 'tel', false, 'Optional') +
+      fieldInput('res-email', 'Email Address', r.email, 'email', false, 'Optional') +
+      fieldInput('res-family', 'Family Members', r.familyCount, 'number', false, '0 to 30') +
+      fieldInput('res-vehicle', 'Vehicle No.', r.vehicleNo, 'text', false, 'e.g., TN 37 AB 1234') +
+      fieldSelect('res-blood', 'Blood Group', BLOOD_GROUPS, r.bloodGroup, false, '', function (v) { return v || 'Not specified'; }) +
+      fieldInput('res-occupation', 'Occupation / Skills', r.occupation, 'text', false, 'e.g., Teacher, Electrician', 'full') +
+      '<div class="form-field full">' +
+      '<label class="form-label" for="res-notes">Notes</label>' +
+      '<textarea id="res-notes" class="form-control" placeholder="Landmark, availability, or helpful community notes...">' + esc(r.notes) + '</textarea>' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>' +
+      '<button type="submit" class="btn btn-primary">' + (existing ? 'Save Changes' : 'Add Resident') + '</button>' +
+      '</div>' +
+      '</form>';
+
+    UI.openModal(existing ? 'Edit Resident' : 'Add Resident / Household', html, function (body) {
+      var form = body.querySelector('#resident-form');
+      var familyEl = form.querySelector('#res-family');
+      familyEl.setAttribute('min', '0');
+      familyEl.setAttribute('max', '30');
+
+      var dupBox = form.querySelector('#res-dup-warning');
+      function checkDup() {
+        var dup = Store.findDuplicateResident(
+          form.querySelector('#res-door').value,
+          form.querySelector('#res-street').value,
+          existing ? existing.id : null
+        );
+        if (dup) {
+          dupBox.textContent = 'Note: Door ' + dup.doorNo + ' on ' + dup.street + ' is already listed under ' + dup.name + '.';
+          dupBox.hidden = false;
+        } else {
+          dupBox.hidden = true;
+        }
+      }
+      form.querySelector('#res-door').addEventListener('input', checkDup);
+      form.querySelector('#res-street').addEventListener('change', checkDup);
+      checkDup();
+
+      body.querySelector('[data-form-cancel]').addEventListener('click', UI.closeModal);
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        clearErrors(form);
+
+        var name = form.querySelector('#res-name').value.trim();
+        var doorNo = form.querySelector('#res-door').value.trim();
+        var street = form.querySelector('#res-street').value;
+        var phone = form.querySelector('#res-phone').value.trim();
+        var altPhone = form.querySelector('#res-alt-phone').value.trim();
+        var email = form.querySelector('#res-email').value.trim();
+        var familyVal = form.querySelector('#res-family').value;
+        var familyCount = familyVal === '' ? 0 : parseInt(familyVal, 10);
+
+        var valid = true;
+        if (!name) { setError(form, 'res-name', 'Full name is required.'); valid = false; }
+        if (!doorNo) { setError(form, 'res-door', 'Door number is required.'); valid = false; }
+        var phoneErr = UI.validatePhone(phone, true);
+        if (phoneErr) { setError(form, 'res-phone', phoneErr); valid = false; }
+        var altErr = UI.validatePhone(altPhone, false);
+        if (altErr) { setError(form, 'res-alt-phone', altErr); valid = false; }
+        var emailErr = UI.validateEmail(email);
+        if (emailErr) { setError(form, 'res-email', emailErr); valid = false; }
+        if (isNaN(familyCount) || familyCount < 0 || familyCount > 30) {
+          setError(form, 'res-family', 'Enter a count between 0 and 30.');
+          valid = false;
+        }
+        if (!valid) return;
+
+        var payload = {
+          name: name,
+          doorNo: doorNo,
+          street: street,
+          householdType: form.querySelector('#res-type').value,
+          status: form.querySelector('#res-status').value,
+          role: form.querySelector('#res-role').value,
+          phone: phone,
+          altPhone: altPhone,
+          email: email,
+          familyCount: familyCount,
+          vehicleNo: form.querySelector('#res-vehicle').value.trim(),
+          bloodGroup: form.querySelector('#res-blood').value,
+          occupation: form.querySelector('#res-occupation').value.trim(),
+          notes: form.querySelector('#res-notes').value.trim()
+        };
+
+        if (existing) {
+          Store.update('residents', existing.id, payload);
+          UI.showToast('Updated ' + name, 'success');
+        } else {
+          Store.add('residents', payload);
+          UI.showToast('Added ' + name + ' to directory', 'success');
+        }
+        UI.closeModal();
+      });
+    });
+  }
+
+  function openServiceForm(existing) {
+    var s = existing || {
+      name: '', contactPerson: '', category: 'Electrician',
+      phone: '', street: Store.getStreetNames()[0] || 'Sulur Main Road',
+      availability: 'Daily', hours: '', notes: ''
+    };
+    var cats = Store.getServiceCategories();
+    var streets = Store.getStreetNames();
+
+    var html =
+      '<form id="service-form" novalidate>' +
+      '<div class="form-grid form-grid-2">' +
+      fieldInput('srv-name', 'Service / Business Name', s.name, 'text', true, 'e.g., Sri Murugan Electricals', 'full') +
+      fieldInput('srv-person', 'Contact Person', s.contactPerson, 'text', false, 'e.g., Arulmani S') +
+      fieldSelect('srv-category', 'Category', cats, s.category, true) +
+      fieldInput('srv-phone', 'Phone Number', s.phone, 'tel', true, 'Mobile or landline') +
+      fieldSelect('srv-street', 'Street / Area', streets, s.street, true) +
+      fieldSelect('srv-availability', 'Availability', AVAILABILITY_OPTIONS, s.availability, true) +
+      fieldInput('srv-hours', 'Working Hours', s.hours, 'text', false, 'e.g., 8:00 AM – 8:00 PM') +
+      '<div class="form-field full">' +
+      '<label class="form-label" for="srv-notes">Notes</label>' +
+      '<textarea id="srv-notes" class="form-control" placeholder="Services offered, delivery details...">' + esc(s.notes) + '</textarea>' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>' +
+      '<button type="submit" class="btn btn-primary">' + (existing ? 'Save Changes' : 'Add Service') + '</button>' +
+      '</div>' +
+      '</form>';
+
+    UI.openModal(existing ? 'Edit Local Service' : 'Add Local Service', html, function (body) {
+      var form = body.querySelector('#service-form');
+      body.querySelector('[data-form-cancel]').addEventListener('click', UI.closeModal);
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        clearErrors(form);
+        var name = form.querySelector('#srv-name').value.trim();
+        var phone = form.querySelector('#srv-phone').value.trim();
+        var valid = true;
+        if (!name) { setError(form, 'srv-name', 'Service name is required.'); valid = false; }
+        var pErr = UI.validatePhone(phone, true);
+        if (pErr) { setError(form, 'srv-phone', pErr); valid = false; }
+        if (!valid) return;
+
+        var payload = {
+          name: name,
+          contactPerson: form.querySelector('#srv-person').value.trim(),
+          category: form.querySelector('#srv-category').value,
+          phone: phone,
+          street: form.querySelector('#srv-street').value,
+          availability: form.querySelector('#srv-availability').value,
+          hours: form.querySelector('#srv-hours').value.trim(),
+          notes: form.querySelector('#srv-notes').value.trim()
+        };
+        if (existing) {
+          Store.update('services', existing.id, payload);
+          UI.showToast('Updated ' + name, 'success');
+        } else {
+          Store.add('services', payload);
+          UI.showToast('Added ' + name, 'success');
+        }
+        UI.closeModal();
+      });
+    });
+  }
+
+  function openEmergencyForm(existing) {
+    var e = existing || {
+      name: '', category: 'Civic', number: '', priority: 'Normal',
+      availability: '24×7', address: '', notes: ''
+    };
+    var cats = Store.getEmergencyCategories();
+
+    var html =
+      '<form id="emergency-form" novalidate>' +
+      '<div class="form-grid form-grid-2">' +
+      fieldInput('emg-name', 'Service / Office Name', e.name, 'text', true, 'e.g., Sulur Primary Health Centre', 'full') +
+      fieldInput('emg-number', 'Phone / Shortcode', e.number, 'tel', true, 'e.g., 108 or 0422-...') +
+      fieldSelect('emg-category', 'Category', cats, e.category, true) +
+      fieldSelect('emg-priority', 'Priority', PRIORITY_OPTIONS, e.priority, true) +
+      fieldInput('emg-availability', 'Availability', e.availability, 'text', false, 'e.g., 24×7') +
+      fieldInput('emg-address', 'Location / Address', e.address, 'text', false, 'Optional landmark or road', 'full') +
+      '<div class="form-field full">' +
+      '<label class="form-label" for="emg-notes">Notes</label>' +
+      '<textarea id="emg-notes" class="form-control" placeholder="Helpful instructions when calling...">' + esc(e.notes) + '</textarea>' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>' +
+      '<button type="submit" class="btn btn-primary">' + (existing ? 'Save Changes' : 'Add Contact') + '</button>' +
+      '</div>' +
+      '</form>';
+
+    UI.openModal(existing ? 'Edit Emergency / Civic Contact' : 'Add Emergency / Civic Contact', html, function (body) {
+      var form = body.querySelector('#emergency-form');
+      body.querySelector('[data-form-cancel]').addEventListener('click', UI.closeModal);
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        clearErrors(form);
+        var name = form.querySelector('#emg-name').value.trim();
+        var number = form.querySelector('#emg-number').value.trim();
+        var valid = true;
+        if (!name) { setError(form, 'emg-name', 'Contact name is required.'); valid = false; }
+        var pErr = UI.validatePhone(number, true);
+        if (pErr) { setError(form, 'emg-number', pErr); valid = false; }
+        if (!valid) return;
+
+        var payload = {
+          name: name,
+          number: number,
+          category: form.querySelector('#emg-category').value,
+          priority: form.querySelector('#emg-priority').value,
+          availability: form.querySelector('#emg-availability').value.trim() || '24×7',
+          address: form.querySelector('#emg-address').value.trim(),
+          notes: form.querySelector('#emg-notes').value.trim()
+        };
+        if (existing) {
+          Store.update('emergency', existing.id, payload);
+          UI.showToast('Updated ' + name, 'success');
+        } else {
+          Store.add('emergency', payload);
+          UI.showToast('Added ' + name, 'success');
+        }
+        UI.closeModal();
+      });
+    });
+  }
+
+  function openStreetForm(existing) {
+    var s = existing || { name: '', code: '', zone: '', description: '' };
+    var html =
+      '<form id="street-form" novalidate>' +
+      '<div class="form-grid form-grid-2">' +
+      fieldInput('str-name', 'Street / Block Name', s.name, 'text', true, 'e.g., Jasmine Gardens', 'full') +
+      fieldInput('str-code', 'Short Code', s.code, 'text', false, 'e.g., JG') +
+      fieldInput('str-zone', 'Zone / Side', s.zone, 'text', false, 'e.g., East Side') +
+      '<div class="form-field full">' +
+      '<label class="form-label" for="str-desc">Description</label>' +
+      '<textarea id="str-desc" class="form-control" placeholder="Landmark or residential details...">' + esc(s.description) + '</textarea>' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>' +
+      '<button type="submit" class="btn btn-primary">' + (existing ? 'Save Changes' : 'Add Street') + '</button>' +
+      '</div>' +
+      '</form>';
+
+    UI.openModal(existing ? 'Edit Street / Block' : 'Add Street / Block', html, function (body) {
+      var form = body.querySelector('#street-form');
+      body.querySelector('[data-form-cancel]').addEventListener('click', UI.closeModal);
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        clearErrors(form);
+        var name = form.querySelector('#str-name').value.trim();
+        if (!name) {
+          setError(form, 'str-name', 'Street name is required.');
+          return;
+        }
+        var duplicate = Store.getAll('streets').find(function (item) {
+          return item.name.toLowerCase() === name.toLowerCase() && (!existing || item.id !== existing.id);
+        });
+        if (duplicate) {
+          setError(form, 'str-name', 'A street with this name already exists.');
+          return;
+        }
+        var code = form.querySelector('#str-code').value.trim().toUpperCase() || name.slice(0, 2).toUpperCase();
+        var payload = {
+          name: name,
+          code: code.slice(0, 3),
+          zone: form.querySelector('#str-zone').value.trim() || 'Residential',
+          description: form.querySelector('#str-desc').value.trim()
+        };
+        if (existing) {
+          Store.update('streets', existing.id, payload);
+          UI.showToast('Updated street ' + name, 'success');
+        } else {
+          Store.add('streets', payload);
+          UI.showToast('Added street ' + name, 'success');
+        }
+        UI.closeModal();
+      });
+    });
+  }
+
+  function confirmDeleteResident(r) {
+    UI.confirmDialog({
+      title: 'Delete Resident Record',
+      message: 'Remove "' + r.name + '" (Door ' + r.doorNo + ', ' + r.street + ') from the community directory? This cannot be undone.',
+      confirmLabel: 'Delete Resident',
+      onConfirm: function () {
+        Store.remove('residents', r.id);
+        UI.showToast('Removed ' + r.name, 'info');
+      }
+    });
+  }
+
+  function fieldInput(id, label, value, type, required, placeholder, extraClass) {
+    return (
+      '<div class="form-field' + (extraClass ? ' ' + extraClass : '') + '">' +
+      '<label class="form-label" for="' + id + '">' + esc(label) + (required ? ' <span class="req">*</span>' : '') + '</label>' +
+      '<input id="' + id + '" type="' + (type || 'text') + '" class="form-control" value="' + esc(value) + '" placeholder="' + esc(placeholder || '') + '"' + (required ? ' required' : '') + '>' +
+      '<span class="form-error" data-error-for="' + id + '" hidden></span>' +
+      '</div>'
+    );
+  }
+
+  function fieldSelect(id, label, options, selected, required, extraClass, labelFn) {
+    var optsHtml = options.map(function (val) {
+      var text = typeof labelFn === 'function' ? labelFn(val) : val;
+      return '<option value="' + esc(val) + '"' + (val === selected ? ' selected' : '') + '>' + esc(text) + '</option>';
+    }).join('');
+    return (
+      '<div class="form-field' + (extraClass ? ' ' + extraClass : '') + '">' +
+      '<label class="form-label" for="' + id + '">' + esc(label) + (required ? ' <span class="req">*</span>' : '') + '</label>' +
+      '<select id="' + id + '" class="form-control">' + optsHtml + '</select>' +
+      '<span class="form-error" data-error-for="' + id + '" hidden></span>' +
+      '</div>'
+    );
+  }
+
+  function clearErrors(form) {
+    form.querySelectorAll('.form-error').forEach(function (el) {
+      el.hidden = true;
+      el.textContent = '';
+    });
+    form.querySelectorAll('.form-control.invalid').forEach(function (el) {
+      el.classList.remove('invalid');
+    });
+  }
+
+  function setError(form, id, message) {
+    var input = form.querySelector('#' + id);
+    var err = form.querySelector('[data-error-for="' + id + '"]');
+    if (input) input.classList.add('invalid');
+    if (err) {
+      err.textContent = message;
+      err.hidden = false;
+    }
+  }
+
+  global.Connecta.Views = {
+    renderHome: renderHome,
+    renderResidents: renderResidents,
+    renderStreets: renderStreets,
+    renderServices: renderServices,
+    renderEmergency: renderEmergency,
+    renderManage: renderManage,
+    renderGlobalSearch: renderGlobalSearch,
+    openQuickAddChooser: openQuickAddChooser,
+    openResidentProfile: openResidentProfile,
+    openResidentForm: openResidentForm,
+    openServiceForm: openServiceForm,
+    openEmergencyForm: openEmergencyForm,
+    openStreetForm: openStreetForm,
+    confirmDeleteResident: confirmDeleteResident
+  };
+})(window);

@@ -1,0 +1,566 @@
+/* Connecta – Data Store & Persistence Layer
+ * Uses localStorage with schema versioning, defensive error handling,
+ * CRUD helpers, search/filter/sort utilities, export/import, and change subscriptions.
+ */
+(function (global) {
+  'use strict';
+
+  global.Connecta = global.Connecta || {};
+
+  var STORAGE_KEY = 'connecta_senjerimalai_v1';
+  var listeners = [];
+  var storageAvailable = detectStorage();
+  var state = loadState();
+
+  function detectStorage() {
+    try {
+      var probe = '__connecta_probe__';
+      global.localStorage.setItem(probe, '1');
+      global.localStorage.removeItem(probe);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function loadState() {
+    var seed = clone(global.Connecta.SEED_DATA);
+    if (!storageAvailable) return seed;
+
+    try {
+      var raw = global.localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+        return seed;
+      }
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return seed;
+      return {
+        schemaVersion: parsed.schemaVersion || 1,
+        community: Object.assign({}, seed.community, parsed.community || {}),
+        streets: Array.isArray(parsed.streets) ? parsed.streets : seed.streets,
+        residents: Array.isArray(parsed.residents) ? parsed.residents : seed.residents,
+        services: Array.isArray(parsed.services) ? parsed.services : seed.services,
+        emergency: Array.isArray(parsed.emergency) ? parsed.emergency : seed.emergency
+      };
+    } catch (err) {
+      return seed;
+    }
+  }
+
+  function persist() {
+    if (storageAvailable) {
+      try {
+        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Storage quota exceeded or blocked; keep working in memory
+      }
+    }
+    notify();
+  }
+
+  function notify() {
+    listeners.forEach(function (fn) {
+      try {
+        fn(state);
+      } catch (err) {
+        // Keep other listeners running
+      }
+    });
+  }
+
+  function generateId(prefix) {
+    var rand = Math.random().toString(36).slice(2, 7);
+    return prefix + '-' + Date.now().toString(36) + '-' + rand;
+  }
+
+  function normalizeText(value) {
+    return String(value == null ? '' : value).toLowerCase().trim();
+  }
+
+  function normalizeDigits(value) {
+    return String(value == null ? '' : value).replace(/\D/g, '');
+  }
+
+  function doorSortKey(doorNo) {
+    var match = String(doorNo || '').match(/(\d+)/);
+    var num = match ? parseInt(match[1], 10) : Number.MAX_SAFE_INTEGER;
+    return [num, normalizeText(doorNo)];
+  }
+
+  function getCollection(key) {
+    if (!['residents', 'services', 'emergency', 'streets'].includes(key)) {
+      throw new Error('Unknown collection: ' + key);
+    }
+    return state[key];
+  }
+
+  var Store = {
+    STORAGE_KEY: STORAGE_KEY,
+
+    isStorageAvailable: function () {
+      return storageAvailable;
+    },
+
+    subscribe: function (listener) {
+      if (typeof listener === 'function') listeners.push(listener);
+      return function unsubscribe() {
+        listeners = listeners.filter(function (fn) {
+          return fn !== listener;
+        });
+      };
+    },
+
+    getCommunity: function () {
+      return clone(state.community);
+    },
+
+    getSnapshot: function () {
+      return clone(state);
+    },
+
+    getAll: function (collection) {
+      return clone(getCollection(collection));
+    },
+
+    getById: function (collection, id) {
+      var found = getCollection(collection).find(function (item) {
+        return item.id === id;
+      });
+      return found ? clone(found) : null;
+    },
+
+    getStats: function () {
+      var committeeRoles = ['President', 'Secretary', 'Treasurer', 'Ward Representative', 'Street Coordinator'];
+      var committeeCount = state.residents.filter(function (r) {
+        return committeeRoles.indexOf(r.role) !== -1;
+      }).length;
+      var activeHouseholds = state.residents.filter(function (r) {
+        return r.status === 'Active';
+      }).length;
+      var totalMembers = state.residents.reduce(function (sum, r) {
+        return sum + (Number(r.familyCount) || 0);
+      }, 0);
+      var ownersCount = state.residents.filter(function (r) {
+        return r.householdType === 'Owner' || r.householdType === 'Senior Citizen';
+      }).length;
+
+      return {
+        residentsCount: state.residents.length,
+        activeHouseholds: activeHouseholds,
+        totalMembers: totalMembers,
+        ownersCount: ownersCount,
+        committeeCount: committeeCount,
+        streetsCount: state.streets.length,
+        servicesCount: state.services.length,
+        emergencyCount: state.emergency.length
+      };
+    },
+
+    getStreetSummaries: function () {
+      var map = {};
+      state.streets.forEach(function (street) {
+        map[street.name] = {
+          id: street.id,
+          name: street.name,
+          code: street.code || street.name.slice(0, 2).toUpperCase(),
+          zone: street.zone || 'Community',
+          description: street.description || '',
+          households: 0,
+          owners: 0,
+          tenants: 0,
+          members: 0,
+          coordinator: ''
+        };
+      });
+
+      state.residents.forEach(function (r) {
+        if (!map[r.street]) {
+          map[r.street] = {
+            id: 'auto-' + normalizeText(r.street).replace(/\s+/g, '-'),
+            name: r.street || 'Unassigned',
+            code: (r.street || 'UN').slice(0, 2).toUpperCase(),
+            zone: 'Unlisted',
+            description: 'Street referenced by existing directory records.',
+            households: 0,
+            owners: 0,
+            tenants: 0,
+            members: 0,
+            coordinator: ''
+          };
+        }
+        var bucket = map[r.street];
+        bucket.households += 1;
+        bucket.members += Number(r.familyCount) || 0;
+        if (r.householdType === 'Tenant') {
+          bucket.tenants += 1;
+        } else {
+          bucket.owners += 1;
+        }
+        if (r.role === 'Street Coordinator' && !bucket.coordinator) {
+          bucket.coordinator = r.name;
+        }
+      });
+
+      return Object.keys(map)
+        .map(function (key) {
+          return map[key];
+        })
+        .sort(function (a, b) {
+          return b.households - a.households || a.name.localeCompare(b.name);
+        });
+    },
+
+    getStreetNames: function () {
+      var set = {};
+      state.streets.forEach(function (s) {
+        if (s.name) set[s.name] = true;
+      });
+      state.residents.forEach(function (r) {
+        if (r.street) set[r.street] = true;
+      });
+      return Object.keys(set).sort(function (a, b) {
+        return a.localeCompare(b);
+      });
+    },
+
+    getServiceCategories: function () {
+      var defaults = [
+        'Electrician',
+        'Plumber',
+        'Medical & Pharmacy',
+        'Grocery',
+        'Water Supplier',
+        'Transport',
+        'Milk & Dairy',
+        'Education',
+        'Carpenter',
+        'Other'
+      ];
+      var set = {};
+      defaults.forEach(function (c) { set[c] = true; });
+      state.services.forEach(function (s) {
+        if (s.category) set[s.category] = true;
+      });
+      return Object.keys(set).sort(function (a, b) {
+        return a.localeCompare(b);
+      });
+    },
+
+    getEmergencyCategories: function () {
+      var defaults = ['Emergency', 'Medical', 'Police', 'Fire', 'Helpline', 'Utility', 'Civic'];
+      var set = {};
+      defaults.forEach(function (c) { set[c] = true; });
+      state.emergency.forEach(function (e) {
+        if (e.category) set[e.category] = true;
+      });
+      return Object.keys(set);
+    },
+
+    findDuplicateResident: function (doorNo, street, excludeId) {
+      var targetDoor = normalizeText(doorNo);
+      var targetStreet = normalizeText(street);
+      if (!targetDoor || !targetStreet) return null;
+      return state.residents.find(function (r) {
+        return (
+          r.id !== excludeId &&
+          normalizeText(r.doorNo) === targetDoor &&
+          normalizeText(r.street) === targetStreet
+        );
+      }) || null;
+    },
+
+    add: function (collection, payload) {
+      var list = getCollection(collection);
+      var prefixMap = {
+        residents: 'res',
+        services: 'srv',
+        emergency: 'emg',
+        streets: 'str'
+      };
+      var record = Object.assign({}, clone(payload), {
+        id: generateId(prefixMap[collection]),
+        updatedAt: new Date().toISOString()
+      });
+      list.unshift(record);
+      persist();
+      return clone(record);
+    },
+
+    update: function (collection, id, patch) {
+      var list = getCollection(collection);
+      var index = list.findIndex(function (item) {
+        return item.id === id;
+      });
+      if (index === -1) return null;
+
+      var previous = list[index];
+      var updated = Object.assign({}, previous, clone(patch), {
+        id: previous.id,
+        updatedAt: new Date().toISOString()
+      });
+      list[index] = updated;
+
+      // Cascade street name updates across residents & services
+      if (collection === 'streets' && patch.name && previous.name !== patch.name) {
+        state.residents.forEach(function (r) {
+          if (r.street === previous.name) r.street = patch.name;
+        });
+        state.services.forEach(function (s) {
+          if (s.street === previous.name) s.street = patch.name;
+        });
+      }
+
+      persist();
+      return clone(updated);
+    },
+
+    remove: function (collection, id) {
+      var list = getCollection(collection);
+      var index = list.findIndex(function (item) {
+        return item.id === id;
+      });
+      if (index === -1) return false;
+      list.splice(index, 1);
+      persist();
+      return true;
+    },
+
+    filterResidents: function (opts) {
+      opts = opts || {};
+      var q = normalizeText(opts.query);
+      var qDigits = normalizeDigits(opts.query);
+      var results = state.residents.filter(function (r) {
+        if (opts.street && opts.street !== 'all' && r.street !== opts.street) return false;
+        if (opts.householdType && opts.householdType !== 'all' && r.householdType !== opts.householdType) return false;
+        if (opts.status && opts.status !== 'all' && r.status !== opts.status) return false;
+        if (opts.role && opts.role !== 'all') {
+          if (opts.role === '__committee__') {
+            var committee = ['President', 'Secretary', 'Treasurer', 'Ward Representative', 'Street Coordinator'];
+            if (committee.indexOf(r.role) === -1) return false;
+          } else if (r.role !== opts.role) {
+            return false;
+          }
+        }
+        if (q) {
+          var haystack = normalizeText([
+            r.name, r.doorNo, r.street, r.householdType, r.status,
+            r.role, r.email, r.occupation, r.bloodGroup, r.vehicleNo, r.notes
+          ].join(' '));
+          var phoneMatch = qDigits && (
+            normalizeDigits(r.phone).indexOf(qDigits) !== -1 ||
+            normalizeDigits(r.altPhone).indexOf(qDigits) !== -1
+          );
+          if (haystack.indexOf(q) === -1 && !phoneMatch) return false;
+        }
+        return true;
+      });
+
+      var sortBy = opts.sort || 'name-asc';
+      results.sort(function (a, b) {
+        if (sortBy === 'name-desc') return String(b.name).localeCompare(String(a.name));
+        if (sortBy === 'street') {
+          return String(a.street).localeCompare(String(b.street)) || compareDoor(a.doorNo, b.doorNo);
+        }
+        if (sortBy === 'door') return compareDoor(a.doorNo, b.doorNo);
+        if (sortBy === 'recent') {
+          return (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0);
+        }
+        return String(a.name).localeCompare(String(b.name));
+      });
+
+      return clone(results);
+    },
+
+    filterServices: function (opts) {
+      opts = opts || {};
+      var q = normalizeText(opts.query);
+      var qDigits = normalizeDigits(opts.query);
+      return clone(
+        state.services
+          .filter(function (s) {
+            if (opts.category && opts.category !== 'all' && s.category !== opts.category) return false;
+            if (q) {
+              var hay = normalizeText([
+                s.name, s.contactPerson, s.category, s.street, s.availability, s.hours, s.notes
+              ].join(' '));
+              var phoneMatch = qDigits && normalizeDigits(s.phone).indexOf(qDigits) !== -1;
+              if (hay.indexOf(q) === -1 && !phoneMatch) return false;
+            }
+            return true;
+          })
+          .sort(function (a, b) {
+            return String(a.name).localeCompare(String(b.name));
+          })
+      );
+    },
+
+    filterEmergency: function (opts) {
+      opts = opts || {};
+      var q = normalizeText(opts.query);
+      var qDigits = normalizeDigits(opts.query);
+      var priorityRank = { Critical: 0, High: 1, Normal: 2 };
+      return clone(
+        state.emergency
+          .filter(function (e) {
+            if (opts.category && opts.category !== 'all' && e.category !== opts.category) return false;
+            if (q) {
+              var hay = normalizeText([
+                e.name, e.category, e.number, e.address, e.availability, e.notes
+              ].join(' '));
+              var numMatch = qDigits && normalizeDigits(e.number).indexOf(qDigits) !== -1;
+              if (hay.indexOf(q) === -1 && !numMatch) return false;
+            }
+            return true;
+          })
+          .sort(function (a, b) {
+            var pa = priorityRank[a.priority] != null ? priorityRank[a.priority] : 3;
+            var pb = priorityRank[b.priority] != null ? priorityRank[b.priority] : 3;
+            return pa - pb || String(a.name).localeCompare(String(b.name));
+          })
+      );
+    },
+
+    globalSearch: function (query) {
+      return {
+        residents: Store.filterResidents({ query: query, sort: 'name-asc' }),
+        services: Store.filterServices({ query: query }),
+        emergency: Store.filterEmergency({ query: query })
+      };
+    },
+
+    getRecentActivity: function (limit) {
+      limit = limit || 6;
+      var combined = [];
+      state.residents.forEach(function (r) {
+        combined.push({
+          type: 'resident',
+          id: r.id,
+          title: r.name,
+          subtitle: 'Door ' + r.doorNo + ', ' + r.street,
+          updatedAt: r.updatedAt
+        });
+      });
+      state.services.forEach(function (s) {
+        combined.push({
+          type: 'service',
+          id: s.id,
+          title: s.name,
+          subtitle: s.category + ' · ' + s.street,
+          updatedAt: s.updatedAt
+        });
+      });
+      state.emergency.forEach(function (e) {
+        combined.push({
+          type: 'emergency',
+          id: e.id,
+          title: e.name,
+          subtitle: e.category + ' · ' + e.number,
+          updatedAt: e.updatedAt
+        });
+      });
+      combined.sort(function (a, b) {
+        return (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0);
+      });
+      return combined.slice(0, limit);
+    },
+
+    exportJSON: function () {
+      return JSON.stringify(
+        Object.assign({}, state, { exportedAt: new Date().toISOString() }),
+        null,
+        2
+      );
+    },
+
+    exportResidentsCSV: function () {
+      var headers = [
+        'Name', 'Door No', 'Street', 'Household Type', 'Status', 'Role',
+        'Phone', 'Alternate Phone', 'Email', 'Family Count',
+        'Vehicle No', 'Blood Group', 'Occupation', 'Notes', 'Updated At'
+      ];
+      function csvCell(val) {
+        var str = String(val == null ? '' : val);
+        if (/[",\r\n]/.test(str)) {
+          return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      }
+      var rows = [headers.map(csvCell).join(',')];
+      state.residents.forEach(function (r) {
+        rows.push([
+          r.name, r.doorNo, r.street, r.householdType, r.status, r.role,
+          r.phone, r.altPhone, r.email, r.familyCount,
+          r.vehicleNo, r.bloodGroup, r.occupation, r.notes, r.updatedAt
+        ].map(csvCell).join(','));
+      });
+      return rows.join('\r\n');
+    },
+
+    importJSON: function (rawText) {
+      var parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (err) {
+        return { ok: false, error: 'Invalid JSON file format.' };
+      }
+      if (!parsed || typeof parsed !== 'object') {
+        return { ok: false, error: 'Backup file does not contain a valid object.' };
+      }
+      var hasAny =
+        Array.isArray(parsed.residents) ||
+        Array.isArray(parsed.services) ||
+        Array.isArray(parsed.emergency) ||
+        Array.isArray(parsed.streets);
+      if (!hasAny) {
+        return { ok: false, error: 'Backup JSON is missing Connecta directory lists.' };
+      }
+
+      var seed = clone(global.Connecta.SEED_DATA);
+      state = {
+        schemaVersion: 1,
+        community: Object.assign({}, seed.community, parsed.community || {}),
+        streets: Array.isArray(parsed.streets) ? sanitizeList(parsed.streets, 'str') : state.streets,
+        residents: Array.isArray(parsed.residents) ? sanitizeList(parsed.residents, 'res') : state.residents,
+        services: Array.isArray(parsed.services) ? sanitizeList(parsed.services, 'srv') : state.services,
+        emergency: Array.isArray(parsed.emergency) ? sanitizeList(parsed.emergency, 'emg') : state.emergency
+      };
+      persist();
+      return {
+        ok: true,
+        counts: Store.getStats()
+      };
+    },
+
+    resetToSeed: function () {
+      state = clone(global.Connecta.SEED_DATA);
+      persist();
+      return clone(state);
+    }
+  };
+
+  function compareDoor(a, b) {
+    var ka = doorSortKey(a);
+    var kb = doorSortKey(b);
+    return ka[0] - kb[0] || ka[1].localeCompare(kb[1]);
+  }
+
+  function sanitizeList(list, prefix) {
+    return list
+      .filter(function (item) {
+        return item && typeof item === 'object' && typeof item.name === 'string' && item.name.trim();
+      })
+      .map(function (item) {
+        return Object.assign({}, item, {
+          id: item.id || generateId(prefix),
+          updatedAt: item.updatedAt || new Date().toISOString()
+        });
+      });
+  }
+
+  global.Connecta.Store = Store;
+})(window);

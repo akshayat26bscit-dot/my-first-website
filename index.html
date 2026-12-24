@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Connecta – Local Community: Residential community directory and management app for Senjerimalai, Coimbatore.">
+  <meta name="theme-color" content="#0F5C52">
+  <title>Connecta – Local Community | Senjerimalai, Coimbatore</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar Navigation -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 15.5L16 6l11 9.5"/>
+            <path d="M8.5 13.5V25a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V13.5"/>
+            <path d="M13 26v-6.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V26"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Connecta</span>
+          <span class="brand-sub">Senjerimalai · CBE</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <a href="#home" class="nav-link" data-view="home">
+          <span class="nav-icon" data-icon="home" aria-hidden="true"></span>
+          <span>Overview</span>
+        </a>
+        <a href="#residents" class="nav-link" data-view="residents">
+          <span class="nav-icon" data-icon="users" aria-hidden="true"></span>
+          <span>Residents</span>
+          <span class="nav-badge" id="nav-count-residents">0</span>
+        </a>
+        <a href="#streets" class="nav-link" data-view="streets">
+          <span class="nav-icon" data-icon="map" aria-hidden="true"></span>
+          <span>Streets &amp; Blocks</span>
+          <span class="nav-badge" id="nav-count-streets">0</span>
+        </a>
+        <a href="#services" class="nav-link" data-view="services">
+          <span class="nav-icon" data-icon="wrench" aria-hidden="true"></span>
+          <span>Local Services</span>
+          <span class="nav-badge" id="nav-count-services">0</span>
+        </a>
+        <a href="#emergency" class="nav-link" data-view="emergency">
+          <span class="nav-icon" data-icon="shield" aria-hidden="true"></span>
+          <span>Emergency &amp; Civic</span>
+          <span class="nav-badge" id="nav-count-emergency">0</span>
+        </a>
+        <a href="#manage" class="nav-link" data-view="manage">
+          <span class="nav-icon" data-icon="settings" aria-hidden="true"></span>
+          <span>Manage Data</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="locality-card">
+          <div class="locality-title">Senjerimalai Community</div>
+          <div class="locality-meta">Coimbatore, Tamil Nadu · 641665</div>
+          <div class="locality-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="sidebar-storage-status">Offline-ready local storage</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-mobile-brand">
+          <div class="brand-mark brand-mark-sm" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 15.5L16 6l11 9.5"/>
+              <path d="M8.5 13.5V25a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V13.5"/>
+              <path d="M13 26v-6.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V26"/>
+            </svg>
+          </div>
+          <div class="mobile-title-wrap">
+            <span class="mobile-brand-name">Connecta</span>
+            <span class="mobile-brand-sub" id="topbar-view-label">Senjerimalai</span>
+          </div>
+        </div>
+
+        <form class="global-search" id="global-search-form" role="search" autocomplete="off">
+          <span class="search-icon" data-icon="search" aria-hidden="true"></span>
+          <label for="global-search-input" class="sr-only">Search community directory</label>
+          <input
+            id="global-search-input"
+            type="search"
+            placeholder="Search residents, door no., phone, services..."
+            aria-label="Search community directory"
+          >
+          <button type="button" class="search-clear" id="global-search-clear" aria-label="Clear search" hidden>&times;</button>
+          <kbd class="search-kbd" aria-hidden="true">/</kbd>
+        </form>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-primary" id="topbar-add-btn">
+            <span class="btn-icon" data-icon="plus" aria-hidden="true"></span>
+            <span class="btn-label-desktop">Add Entry</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        <!-- View content rendered dynamically by views.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <a href="#home" class="bottom-nav-link" data-view="home">
+      <span class="nav-icon" data-icon="home" aria-hidden="true"></span>
+      <span>Home</span>
+    </a>
+    <a href="#residents" class="bottom-nav-link" data-view="residents">
+      <span class="nav-icon" data-icon="users" aria-hidden="true"></span>
+      <span>Directory</span>
+    </a>
+    <a href="#streets" class="bottom-nav-link" data-view="streets">
+      <span class="nav-icon" data-icon="map" aria-hidden="true"></span>
+      <span>Streets</span>
+    </a>
+    <a href="#services" class="bottom-nav-link" data-view="services">
+      <span class="nav-icon" data-icon="wrench" aria-hidden="true"></span>
+      <span>Services</span>
+    </a>
+    <a href="#emergency" class="bottom-nav-link" data-view="emergency">
+      <span class="nav-icon" data-icon="shield" aria-hidden="true"></span>
+      <span>Civic</span>
+    </a>
+    <a href="#manage" class="bottom-nav-link" data-view="manage">
+      <span class="nav-icon" data-icon="settings" aria-hidden="true"></span>
+      <span>Manage</span>
+    </a>
+  </nav>
+
+  <!-- Accessible Modal Container -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal-panel" id="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">Modal Title</h2>
+        <button type="button" class="icon-btn" id="modal-close-btn" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Region -->
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Hidden file input for JSON import -->
+  <input type="file" id="import-file-input" accept="application/json,.json" hidden>
+
+  <script defer src="js/seed-data.js"></script>
+  <script defer src="js/store.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/views.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

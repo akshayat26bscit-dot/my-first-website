@@ -1,0 +1,13 @@
+# Keep nested template repository out of my-first-website commits
+Common-Template/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs & temporary files
+*.log
+tmp/
+node_modules/

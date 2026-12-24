@@ -1,0 +1,270 @@
+/* Connecta – UI Utilities, Icon Set, Modal, Confirm Dialog & Toasts */
+(function (global) {
+  'use strict';
+
+  global.Connecta = global.Connecta || {};
+
+  var ICONS = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6"/></svg>',
+    users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+    wrench: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+    settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
+    upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    briefcase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+    award: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+    droplet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>'
+  };
+
+  var AVATAR_COLORS = ['teal', 'terra', 'amber', 'blue', 'plum'];
+  var lastFocusedEl = null;
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function icon(name) {
+    return ICONS[name] || '';
+  }
+
+  function hydrateIcons(root) {
+    var nodes = (root || document).querySelectorAll('[data-icon]');
+    nodes.forEach(function (el) {
+      var key = el.getAttribute('data-icon');
+      if (ICONS[key]) {
+        el.innerHTML = ICONS[key];
+      }
+    });
+  }
+
+  function initials(name) {
+    var clean = String(name || '').replace(/\(.*?\)/g, '').trim();
+    if (!clean) return '?';
+    var parts = clean.split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function avatarColor(seed) {
+    var str = String(seed || '');
+    var hash = 0;
+    for (var i = 0; i < str.length; i++) {
+      hash = (hash * 31 + str.charCodeAt(i)) % 997;
+    }
+    return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+  }
+
+  function formatPhone(phone) {
+    var raw = String(phone || '').trim();
+    if (!raw) return 'Not provided';
+    var digits = raw.replace(/\D/g, '');
+    if (digits.length === 10) {
+      return '+91 ' + digits.slice(0, 5) + ' ' + digits.slice(5);
+    }
+    return raw;
+  }
+
+  function telHref(phone) {
+    var cleaned = String(phone || '').replace(/[^\d+]/g, '');
+    return cleaned ? 'tel:' + cleaned : '';
+  }
+
+  function formatRelativeTime(iso) {
+    var ts = Date.parse(iso);
+    if (!ts) return 'Recently';
+    var diffSec = Math.floor((Date.now() - ts) / 1000);
+    if (diffSec < 60) return 'Just now';
+    if (diffSec < 3600) return Math.floor(diffSec / 60) + 'm ago';
+    if (diffSec < 86400) return Math.floor(diffSec / 3600) + 'h ago';
+    var days = Math.floor(diffSec / 86400);
+    if (days < 7) return days + 'd ago';
+    return new Date(ts).toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    });
+  }
+
+  function showToast(message, type) {
+    var region = document.getElementById('toast-region');
+    if (!region) return;
+    var el = document.createElement('div');
+    el.className = 'toast ' + (type || 'info');
+    el.setAttribute('role', 'status');
+    el.textContent = message;
+    region.appendChild(el);
+    setTimeout(function () {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(8px)';
+      el.style.transition = 'opacity 180ms ease, transform 180ms ease';
+      setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 200);
+    }, 3000);
+  }
+
+  function openModal(title, htmlContent, onMount) {
+    var backdrop = document.getElementById('modal-backdrop');
+    var titleEl = document.getElementById('modal-title');
+    var bodyEl = document.getElementById('modal-body');
+    if (!backdrop || !titleEl || !bodyEl) return;
+
+    lastFocusedEl = document.activeElement;
+    titleEl.textContent = title;
+    bodyEl.innerHTML = htmlContent;
+    hydrateIcons(bodyEl);
+    backdrop.hidden = false;
+    document.body.style.overflow = 'hidden';
+
+    if (typeof onMount === 'function') {
+      onMount(bodyEl);
+    }
+
+    var focusTarget = bodyEl.querySelector('input, select, textarea, button');
+    if (focusTarget) {
+      setTimeout(function () { focusTarget.focus(); }, 20);
+    }
+  }
+
+  function closeModal() {
+    var backdrop = document.getElementById('modal-backdrop');
+    var bodyEl = document.getElementById('modal-body');
+    if (!backdrop || backdrop.hidden) return;
+    backdrop.hidden = true;
+    if (bodyEl) bodyEl.innerHTML = '';
+    document.body.style.overflow = '';
+    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+      lastFocusedEl.focus();
+      lastFocusedEl = null;
+    }
+  }
+
+  function confirmDialog(opts) {
+    var title = opts.title || 'Confirm Action';
+    var message = opts.message || 'Are you sure you want to continue?';
+    var confirmLabel = opts.confirmLabel || 'Confirm';
+    var danger = opts.danger !== false;
+
+    var html =
+      '<p style="margin:0 0 1rem;color:var(--text-secondary);font-size:var(--text-sm);">' +
+      escapeHtml(message) +
+      '</p>' +
+      '<div class="form-footer" style="margin-top:0.5rem;">' +
+      '<button type="button" class="btn btn-secondary" data-modal-cancel>Cancel</button>' +
+      '<button type="button" class="btn ' + (danger ? 'btn-danger' : 'btn-primary') + '" data-modal-confirm>' +
+      escapeHtml(confirmLabel) +
+      '</button>' +
+      '</div>';
+
+    openModal(title, html, function (body) {
+      body.querySelector('[data-modal-cancel]').addEventListener('click', closeModal);
+      body.querySelector('[data-modal-confirm]').addEventListener('click', function () {
+        closeModal();
+        if (typeof opts.onConfirm === 'function') opts.onConfirm();
+      });
+    });
+  }
+
+  function copyText(text, label) {
+    var value = String(text || '').trim();
+    if (!value) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(
+        function () {
+          showToast((label || 'Value') + ' copied to clipboard', 'success');
+        },
+        function () {
+          fallbackCopy(value, label);
+        }
+      );
+    } else {
+      fallbackCopy(value, label);
+    }
+  }
+
+  function fallbackCopy(value, label) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = value;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast((label || 'Value') + ' copied to clipboard', 'success');
+    } catch (err) {
+      showToast('Copy not supported on this device', 'error');
+    }
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    var blob = new Blob([content], { type: mimeType || 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  function validatePhone(phone, required) {
+    var trimmed = String(phone || '').trim();
+    if (!trimmed) return required ? 'Phone number is required.' : '';
+    var digits = trimmed.replace(/\D/g, '');
+    if (digits.length < 3 || digits.length > 15) {
+      return 'Enter a valid phone number (3 to 15 digits).';
+    }
+    return '';
+  }
+
+  function validateEmail(email) {
+    var trimmed = String(email || '').trim();
+    if (!trimmed) return '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      return 'Enter a valid email address.';
+    }
+    return '';
+  }
+
+  global.Connecta.UI = {
+    escapeHtml: escapeHtml,
+    icon: icon,
+    hydrateIcons: hydrateIcons,
+    initials: initials,
+    avatarColor: avatarColor,
+    formatPhone: formatPhone,
+    telHref: telHref,
+    formatRelativeTime: formatRelativeTime,
+    showToast: showToast,
+    openModal: openModal,
+    closeModal: closeModal,
+    confirmDialog: confirmDialog,
+    copyText: copyText,
+    downloadFile: downloadFile,
+    validatePhone: validatePhone,
+    validateEmail: validateEmail
+  };
+})(window);
