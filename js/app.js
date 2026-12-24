@@ -39,6 +39,8 @@
       viewMode: 'grid'
     },
     serviceFilters: {
+      providerCategoryId: 'all',
+      providerQuery: '',
       query: '',
       category: 'all'
     },
@@ -259,7 +261,7 @@
     setText('nav-count-flats', stats.flatsCount);
     setText('nav-count-rentals', stats.rentalHousesCount);
     setText('nav-count-streets', stats.streetsCount);
-    setText('nav-count-services', stats.servicesCount);
+    setText('nav-count-services', stats.providersCount);
     setText('nav-count-emergency', stats.emergencyCount);
   }
 
@@ -288,7 +290,7 @@
     // Preserve focus inside filter input during live typing
     var activeId = document.activeElement ? document.activeElement.id : '';
     var selStart = null;
-    if (activeId && (activeId === 'dir-filter-query' || activeId === 'res-filter-query' || activeId === 'srv-filter-query')) {
+    if (activeId && (activeId === 'dir-filter-query' || activeId === 'res-filter-query' || activeId === 'prv-filter-query' || activeId === 'srv-filter-query')) {
       try {
         selStart = document.activeElement.selectionStart;
       } catch (err) {
@@ -323,7 +325,7 @@
     syncTopbarAddVisibility();
     bindViewInputs();
 
-    if (activeId && (activeId === 'dir-filter-query' || activeId === 'res-filter-query' || activeId === 'srv-filter-query')) {
+    if (activeId && (activeId === 'dir-filter-query' || activeId === 'res-filter-query' || activeId === 'prv-filter-query' || activeId === 'srv-filter-query')) {
       var restored = document.getElementById(activeId);
       if (restored) {
         restored.focus();
@@ -361,6 +363,14 @@
     bindSelect('res-filter-status', function (v) { appState.residentFilters.status = v; });
     bindSelect('res-filter-role', function (v) { appState.residentFilters.role = v; });
     bindSelect('res-filter-sort', function (v) { appState.residentFilters.sort = v; });
+
+    var prvQuery = document.getElementById('prv-filter-query');
+    if (prvQuery) {
+      prvQuery.addEventListener('input', function () {
+        appState.serviceFilters.providerQuery = prvQuery.value;
+        render();
+      });
+    }
 
     var srvQuery = document.getElementById('srv-filter-query');
     if (srvQuery) {
@@ -637,6 +647,10 @@
         if (r) Views.confirmDeleteResident(r);
         break;
       }
+      case 'provider-cat':
+        appState.serviceFilters.providerCategoryId = trigger.getAttribute('data-cat-id') || 'all';
+        render();
+        break;
       case 'service-cat':
         appState.serviceFilters.category = trigger.getAttribute('data-category') || 'all';
         render();

@@ -138,6 +138,46 @@
     return list;
   }
 
+  var SEED_SERVICE_CATEGORIES = [
+    { id: 'cat-plumbing', name: 'Plumbing', slug: 'plumbing', expectedCount: 2, icon: 'droplet', description: 'Pipe leaks, taps, motors, drainage, and bathroom fittings.' },
+    { id: 'cat-electrical', name: 'Electrical', slug: 'electrical', expectedCount: 5, icon: 'zap', description: 'Wiring, switches, MCBs, lighting, fans, and inverter checks.' },
+    { id: 'cat-water', name: 'Water Supply', slug: 'water-supply', expectedCount: 4, icon: 'droplet', description: 'Overhead tanks, drinking water cans, borewell & tanker supply.' },
+    { id: 'cat-cleaning', name: 'Cleaning', slug: 'cleaning', expectedCount: 10, icon: 'sparkles', description: 'Common area sweeping, waste pickup, deep cleaning & sanitization.' },
+    { id: 'cat-security', name: 'Security', slug: 'security', expectedCount: 6, icon: 'shield', description: 'Gate security, night patrol, visitor logs & CCTV monitoring.' },
+    { id: 'cat-carpentry', name: 'Carpentry', slug: 'carpentry', expectedCount: 4, icon: 'hammer', description: 'Doors, locks, windows, cabinets, and woodwork repairs.' },
+    { id: 'cat-maintenance', name: 'General Maintenance', slug: 'general-maintenance', expectedCount: 5, icon: 'wrench', description: 'Painting, masonry, welding, lift support & building upkeep.' }
+  ];
+
+  function buildSeedProviders() {
+    var list = [];
+    var idx = 1;
+    var availCycle = ['Daily', 'On Call', '24×7', 'Weekdays'];
+    SEED_SERVICE_CATEGORIES.forEach(function (cat) {
+      for (var i = 1; i <= cat.expectedCount; i++) {
+        var num = ('0' + i).slice(-2);
+        var globalNum = ('0' + idx).slice(-2);
+        list.push({
+          id: 'prv-' + cat.slug + '-' + num,
+          categoryId: cat.id,
+          category: cat.name,
+          name: 'Demo ' + cat.name + ' Provider ' + num,
+          code: 'SP-' + globalNum,
+          availability: availCycle[(i - 1) % availCycle.length],
+          hours: cat.name === 'Security' ? 'Shift-based (24×7 coverage)' : '8:00 AM – 7:00 PM',
+          profileDetails: 'Fictional demo profile for ' + cat.name.toLowerCase() + ' services at Coimbatore → Senjerimalai. Replace with verified local provider details.',
+          phone: '',
+          placeholderContact: 'Inactive placeholder — pending admin verification',
+          verified: false,
+          isDemo: true,
+          reviews: [],
+          updatedAt: hoursAgo(6 + idx)
+        });
+        idx += 1;
+      }
+    });
+    return list;
+  }
+
   global.Connecta.SEED_DATA = {
     schemaVersion: 1,
     community: {
@@ -158,6 +198,8 @@
     flats: buildSeedFlats(),
     rentalBuilding: SEED_RENTAL_BUILDING,
     rentalHouses: buildSeedRentalHouses(),
+    serviceCategories: SEED_SERVICE_CATEGORIES,
+    providers: buildSeedProviders(),
     streets: [
       {
         id: 'str-temple-road',

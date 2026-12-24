@@ -92,6 +92,8 @@
         flats: flats,
         rentalBuilding: parsed.rentalBuilding && typeof parsed.rentalBuilding === 'object' ? parsed.rentalBuilding : seed.rentalBuilding,
         rentalHouses: Array.isArray(parsed.rentalHouses) && parsed.rentalHouses.length ? parsed.rentalHouses : seed.rentalHouses,
+        serviceCategories: Array.isArray(parsed.serviceCategories) && parsed.serviceCategories.length ? parsed.serviceCategories : seed.serviceCategories,
+        providers: Array.isArray(parsed.providers) && parsed.providers.length ? parsed.providers : seed.providers,
         streets: Array.isArray(parsed.streets) ? parsed.streets : seed.streets,
         residents: Array.isArray(parsed.residents) ? parsed.residents : seed.residents,
         services: Array.isArray(parsed.services) ? parsed.services : seed.services,
@@ -143,7 +145,7 @@
   }
 
   function getCollection(key) {
-    if (!['residents', 'services', 'emergency', 'streets', 'buildings', 'flats', 'rentalHouses'].includes(key)) {
+    if (!['residents', 'services', 'emergency', 'streets', 'buildings', 'flats', 'rentalHouses', 'serviceCategories', 'providers'].includes(key)) {
       throw new Error('Unknown collection: ' + key);
     }
     return state[key];
@@ -369,6 +371,76 @@
       return clone(filtered);
     },
 
+    getProviderCategories: function () {
+      var cats = state.serviceCategories || [];
+      var providers = state.providers || [];
+      return cats.map(function (c) {
+        var matching = providers.filter(function (p) { return p.categoryId === c.id || p.category === c.name; });
+        return Object.assign({}, clone(c), {
+          providerCount: matching.length,
+          verifiedCount: matching.filter(function (p) { return p.verified && p.phone; }).length
+        });
+      });
+    },
+
+    getProviders: function (opts) {
+      opts = opts || {};
+      var q = normalizeText(opts.query);
+      return clone(
+        (state.providers || []).filter(function (p) {
+          if (opts.categoryId && opts.categoryId !== 'all' && p.categoryId !== opts.categoryId) return false;
+          if (opts.category && opts.category !== 'all' && p.category !== opts.category) return false;
+          if (q) {
+            var hay = normalizeText([p.name, p.code, p.category, p.availability, p.profileDetails].join(' '));
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        })
+      );
+    },
+
+    getProviderById: function (id) {
+      var found = (state.providers || []).find(function (p) { return p.id === id; });
+      return found ? clone(found) : null;
+    },
+
+    updateProvider: function (id, patch) {
+      var list = state.providers || [];
+      var idx = list.findIndex(function (p) { return p.id === id; });
+      if (idx === -1) return null;
+      var cur = list[idx];
+      var updated = Object.assign({}, cur, clone(patch), {
+        id: cur.id,
+        code: cur.code,
+        updatedAt: new Date().toISOString()
+      });
+      list[idx] = updated;
+      persist();
+      return clone(updated);
+    },
+
+    addProvider: function (payload) {
+      var list = state.providers || [];
+      var record = Object.assign({}, clone(payload), {
+        id: generateId('prv'),
+        code: 'SP-' + ('0' + (list.length + 1)).slice(-2),
+        reviews: Array.isArray(payload.reviews) ? payload.reviews : [],
+        updatedAt: new Date().toISOString()
+      });
+      list.push(record);
+      persist();
+      return clone(record);
+    },
+
+    removeProvider: function (id) {
+      var list = state.providers || [];
+      var idx = list.findIndex(function (p) { return p.id === id; });
+      if (idx === -1) return false;
+      list.splice(idx, 1);
+      persist();
+      return true;
+    },
+
     getStats: function () {
       var committeeRoles = ['President', 'Secretary', 'Treasurer', 'Ward Representative', 'Street Coordinator'];
       var committeeCount = state.residents.filter(function (r) {
@@ -397,6 +469,9 @@
         directoryCount:
           (state.flats || []).filter(function (f) { return f.status === 'Sold'; }).length +
           (state.rentalHouses || []).filter(function (h) { return h.status === 'Occupied'; }).length,
+        serviceCategoriesCount: (state.serviceCategories || []).length,
+        providersCount: (state.providers || []).length,
+        verifiedProvidersCount: (state.providers || []).filter(function (p) { return p.verified && p.phone; }).length,
         streetsCount: state.streets.length,
         servicesCount: state.services.length,
         emergencyCount: state.emergency.length
@@ -770,6 +845,8 @@
         flats: Array.isArray(parsed.flats) && parsed.flats.length ? parsed.flats : state.flats,
         rentalBuilding: parsed.rentalBuilding && typeof parsed.rentalBuilding === 'object' ? parsed.rentalBuilding : state.rentalBuilding,
         rentalHouses: Array.isArray(parsed.rentalHouses) && parsed.rentalHouses.length ? parsed.rentalHouses : state.rentalHouses,
+        serviceCategories: Array.isArray(parsed.serviceCategories) && parsed.serviceCategories.length ? parsed.serviceCategories : state.serviceCategories,
+        providers: Array.isArray(parsed.providers) && parsed.providers.length ? parsed.providers : state.providers,
         streets: Array.isArray(parsed.streets) ? sanitizeList(parsed.streets, 'str') : state.streets,
         residents: Array.isArray(parsed.residents) ? sanitizeList(parsed.residents, 'res') : state.residents,
         services: Array.isArray(parsed.services) ? sanitizeList(parsed.services, 'srv') : state.services,

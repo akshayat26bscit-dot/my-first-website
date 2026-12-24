@@ -512,7 +512,66 @@
   }
 
   /* ======================== LOCAL SERVICES ======================== */
+  /* ======================== SERVICE CATEGORIES & 36 PROVIDERS (Prompt 12) ======================== */
   function renderServices(filters) {
+    var providerCats = Store.getProviderCategories();
+    var allProviders = Store.getProviders({});
+    var selectedCatId = filters.providerCategoryId || 'all';
+    var pQuery = filters.providerQuery || '';
+    var filteredProviders = Store.getProviders({
+      categoryId: selectedCatId,
+      query: pQuery
+    });
+
+    var categorySummaryCards = providerCats.map(function (c) {
+      var active = selectedCatId === c.id;
+      return (
+        '<button type="button" class="kpi-card' + (active ? ' active-cat-card' : '') + '" data-action="provider-cat" data-cat-id="' + esc(c.id) + '">' +
+        '<div class="kpi-top"><span class="kpi-label">' + esc(c.name) + '</span><span class="kpi-icon blue">' + UI.icon(c.icon || 'wrench') + '</span></div>' +
+        '<div class="kpi-value">' + c.providerCount + '</div>' +
+        '<div class="kpi-meta">' + c.verifiedCount + ' verified · ' + esc(c.description) + '</div>' +
+        '</button>'
+      );
+    }).join('');
+
+    var providerPills =
+      '<button type="button" class="filter-pill ' + (selectedCatId === 'all' ? 'active' : '') + '" data-action="provider-cat" data-cat-id="all">All (' + allProviders.length + ')</button>' +
+      providerCats.map(function (c) {
+        return (
+          '<button type="button" class="filter-pill ' + (selectedCatId === c.id ? 'active' : '') + '" data-action="provider-cat" data-cat-id="' + esc(c.id) + '">' +
+          esc(c.name) + ' (' + c.providerCount + ')' +
+          '</button>'
+        );
+      }).join('');
+
+    var providerListHtml = filteredProviders.length
+      ? '<div class="card-grid">' +
+        filteredProviders.map(function (p) {
+          return (
+            '<article class="entity-card">' +
+            '<div class="entity-head">' +
+            '<div class="avatar avatar-blue">' + esc(p.code.replace('SP-', '')) + '</div>' +
+            '<div class="entity-title-block">' +
+            '<h3 class="entity-name">' + esc(p.name) + '</h3>' +
+            '<div class="entity-sub">' + esc(p.category + ' · ' + p.code) + '</div>' +
+            '</div>' +
+            '</div>' +
+            '<div class="badge-row">' +
+            '<span class="badge badge-info">' + esc(p.category) + '</span>' +
+            '<span class="badge badge-neutral">' + esc(p.availability) + '</span>' +
+            (p.isDemo ? '<span class="badge badge-warning">Demo</span>' : '') +
+            (p.verified && p.phone ? '<span class="badge badge-success">Verified</span>' : '<span class="badge badge-neutral">Unverified</span>') +
+            '</div>' +
+            '<div class="entity-details">' +
+            '<div class="detail-line">' + UI.icon('clock') + '<span>' + esc(p.hours) + '</span></div>' +
+            '<div class="detail-line">' + UI.icon('phone') + '<span>' + esc(p.verified && p.phone ? UI.formatPhone(p.phone) : p.placeholderContact) + '</span></div>' +
+            '</div>' +
+            '</article>'
+          );
+        }).join('') +
+        '</div>'
+      : '<div class="empty-state"><div class="empty-icon">' + UI.icon('wrench') + '</div><h3 class="empty-title">No matching providers</h3><p class="empty-desc">Try another service category or search term.</p></div>';
+
     var categories = Store.getServiceCategories();
     var list = Store.filterServices(filters);
     var activeCat = filters.category || 'all';
@@ -539,21 +598,36 @@
     return (
       '<div class="page-header">' +
       '<div>' +
-      '<h1 class="page-title">Local Services Directory</h1>' +
-      '<p class="page-subtitle">Electricians, plumbers, groceries, pharmacies, transport, and home services around Senjerimalai.</p>' +
+      '<h1 class="page-title">Service Categories &amp; Providers</h1>' +
+      '<p class="page-subtitle">' + providerCats.length + ' service categories with ' + allProviders.length + ' demo providers for Coimbatore → Senjerimalai.</p>' +
       '</div>' +
       '<div class="page-actions">' +
       (canAdmin() ? '<button type="button" class="btn btn-primary" data-action="new-service">' + UI.icon('plus') + ' Add Service</button>' : '') +
       '</div>' +
       '</div>' +
 
+      '<section class="card-grid" style="margin-bottom:var(--space-5);" aria-label="7 Service Categories">' +
+      categorySummaryCards +
+      '</section>' +
+
+      '<div class="toolbar">' +
+      '<input type="search" class="filter-input" id="prv-filter-query" placeholder="Search 36 service providers by name, code, or category..." value="' + esc(pQuery) + '" aria-label="Search service providers">' +
+      '</div>' +
+      '<div class="pill-row" role="group" aria-label="Filter provider categories">' + providerPills + '</div>' +
+      '<div class="results-bar"><span>Showing <strong>' + filteredProviders.length + '</strong> of <strong>' + allProviders.length + '</strong> providers (demo profiles — contacts inactive until verified by Admin)</span></div>' +
+      providerListHtml +
+
+      '<details class="panel" style="margin-top:var(--space-6);">' +
+      '<summary class="panel-header" style="cursor:pointer;"><span class="panel-title">Neighborhood Vendor Directory (' + list.length + ' sample listings)</span><span class="badge badge-warning">Legacy Sample Data</span></summary>' +
+      '<div class="panel-body">' +
       '<div class="toolbar">' +
       '<input type="search" class="filter-input" id="srv-filter-query" placeholder="Search services, contact person, street..." value="' + esc(filters.query) + '" aria-label="Search local services">' +
       '</div>' +
-
       '<div class="pill-row" role="group" aria-label="Service categories">' + pillsHtml + '</div>' +
       '<div class="results-bar"><span>Showing <strong>' + list.length + '</strong> local service listing(s)</span></div>' +
-      bodyHtml
+      bodyHtml +
+      '</div>' +
+      '</details>'
     );
   }
 

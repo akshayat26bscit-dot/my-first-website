@@ -300,6 +300,16 @@
   opacity: 1;
 }
 
+.kpi-card.active-cat-card {
+  border-color: var(--primary);
+  background: linear-gradient(160deg, #eff6ff 0%, #ffffff 100%);
+  box-shadow: var(--shadow-md);
+}
+
+.kpi-card.active-cat-card::before {
+  opacity: 1;
+}
+
 .kpi-top {
   display: flex;
   align-items: center;
