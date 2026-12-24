@@ -13,6 +13,7 @@
     apartments: 'Apartment Structure',
     rentals: 'Rental Building',
     streets: 'Streets & Blocks',
+    'call-portal': 'Call Portal',
     services: 'Local Services',
     emergency: 'Emergency & Civic',
     manage: 'Manage Data'
@@ -261,6 +262,7 @@
     setText('nav-count-flats', stats.flatsCount);
     setText('nav-count-rentals', stats.rentalHousesCount);
     setText('nav-count-streets', stats.streetsCount);
+    setText('nav-count-callcats', stats.serviceCategoriesCount);
     setText('nav-count-services', stats.providersCount);
     setText('nav-count-emergency', stats.emergencyCount);
   }
@@ -309,6 +311,8 @@
       html = Views.renderRentals();
     } else if (appState.view === 'streets') {
       html = Views.renderStreets();
+    } else if (appState.view === 'call-portal') {
+      html = Views.renderCallPortal();
     } else if (appState.view === 'services') {
       html = Views.renderServices(appState.serviceFilters);
     } else if (appState.view === 'emergency') {
@@ -647,6 +651,10 @@
         if (r) Views.confirmDeleteResident(r);
         break;
       }
+      case 'open-call-category':
+        appState.serviceFilters.providerCategoryId = trigger.getAttribute('data-cat-id') || 'all';
+        navigate('services');
+        break;
       case 'provider-cat':
         appState.serviceFilters.providerCategoryId = trigger.getAttribute('data-cat-id') || 'all';
         render();

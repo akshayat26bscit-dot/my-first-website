@@ -512,6 +512,49 @@
   }
 
   /* ======================== LOCAL SERVICES ======================== */
+  /* ======================== CALL PORTAL (Prompt 15) ======================== */
+  function renderCallPortal() {
+    var cats = Store.getProviderCategories();
+    var stats = Store.getStats();
+    var tones = ['', 'tone-sky', 'tone-indigo', 'tone-navy'];
+
+    var cardsHtml = cats.map(function (c, i) {
+      var tone = tones[i % tones.length];
+      return (
+        '<button type="button" class="portal-cat-card ' + tone + '" data-action="open-call-category" data-cat-id="' + esc(c.id) + '">' +
+        '<div class="portal-cat-head">' +
+        '<span class="portal-cat-icon ' + tone + '">' + UI.icon(c.icon || 'wrench') + '</span>' +
+        '<div>' +
+        '<div class="portal-cat-count">' + c.providerCount + '</div>' +
+        '<div class="portal-cat-count-label">' + (c.providerCount === 1 ? 'Provider' : 'Providers') + '</div>' +
+        '</div>' +
+        '</div>' +
+        '<h2 class="portal-cat-title">' + esc(c.name) + '</h2>' +
+        '<p class="portal-cat-desc">' + esc(c.description) + '</p>' +
+        '<div class="portal-cat-footer">' +
+        '<span class="badge ' + (c.verifiedCount > 0 ? 'badge-success' : 'badge-neutral') + '">' + c.verifiedCount + ' verified</span>' +
+        '<span>View Providers →</span>' +
+        '</div>' +
+        '</button>'
+      );
+    }).join('');
+
+    return (
+      '<section class="call-portal-hero">' +
+      '<div>' +
+      '<div class="hero-eyebrow">' + UI.icon('lock') + ' ' + esc(Store.getFixedLocation().label) + ' · Verified Calling</div>' +
+      '<h1 class="hero-title" style="font-size:clamp(1.4rem,2.6vw,1.9rem);">Service Call Portal</h1>' +
+      '<p class="hero-desc">Choose any of the ' + cats.length + ' service categories below to browse providers (' + stats.providersCount + ' total). Call Now is enabled only for Administrator-verified provider numbers.</p>' +
+      '</div>' +
+      '<div class="badge-row">' +
+      '<span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;padding:6px 12px;font-size:0.78rem;">' + cats.length + ' Categories</span>' +
+      '<span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;padding:6px 12px;font-size:0.78rem;">' + stats.verifiedProvidersCount + ' Verified</span>' +
+      '</div>' +
+      '</section>' +
+      '<section class="call-portal-grid" aria-label="Service Call Categories">' + cardsHtml + '</section>'
+    );
+  }
+
   /* ======================== SERVICE CATEGORIES & 36 PROVIDERS (Prompt 12) ======================== */
   function renderServices(filters) {
     var providerCats = Store.getProviderCategories();
@@ -2287,6 +2330,7 @@
     renderResidents: renderResidents,
     renderApartments: renderApartments,
     renderRentals: renderRentals,
+    renderCallPortal: renderCallPortal,
     openFlatModal: openFlatModal,
     openFlatEditForm: openFlatEditForm,
     openRentalHouseModal: openRentalHouseModal,

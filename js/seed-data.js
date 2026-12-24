@@ -141,7 +141,7 @@
   var SEED_SERVICE_CATEGORIES = [
     { id: 'cat-plumbing', name: 'Plumbing', slug: 'plumbing', expectedCount: 2, icon: 'droplet', description: 'Pipe leaks, taps, motors, drainage, and bathroom fittings.' },
     { id: 'cat-electrical', name: 'Electrical', slug: 'electrical', expectedCount: 5, icon: 'zap', description: 'Wiring, switches, MCBs, lighting, fans, and inverter checks.' },
-    { id: 'cat-water', name: 'Water Supply', slug: 'water-supply', expectedCount: 4, icon: 'droplet', description: 'Overhead tanks, drinking water cans, borewell & tanker supply.' },
+    { id: 'cat-water', name: 'Water Supply', slug: 'water-supply', expectedCount: 4, icon: 'waves', description: 'Overhead tanks, drinking water cans, borewell & tanker supply.' },
     { id: 'cat-cleaning', name: 'Cleaning', slug: 'cleaning', expectedCount: 10, icon: 'sparkles', description: 'Common area sweeping, waste pickup, deep cleaning & sanitization.' },
     { id: 'cat-security', name: 'Security', slug: 'security', expectedCount: 6, icon: 'shield', description: 'Gate security, night patrol, visitor logs & CCTV monitoring.' },
     { id: 'cat-carpentry', name: 'Carpentry', slug: 'carpentry', expectedCount: 4, icon: 'hammer', description: 'Doors, locks, windows, cabinets, and woodwork repairs.' },
