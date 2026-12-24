@@ -107,6 +107,37 @@
     return list;
   }
 
+  var SEED_RENTAL_BUILDING = {
+    id: 'rnt-bld-1',
+    code: 'RB',
+    name: 'Rental Building',
+    totalHouses: 6,
+    description: 'Separate rental building with 6 houses (3 occupied, 3 vacant).'
+  };
+
+  function buildSeedRentalHouses() {
+    var list = [];
+    for (var i = 1; i <= 6; i++) {
+      var isOccupied = i <= 3; // Prompt 9: 3 occupied, 3 vacant
+      list.push({
+        id: 'rental-h' + i,
+        buildingId: SEED_RENTAL_BUILDING.id,
+        buildingName: SEED_RENTAL_BUILDING.name,
+        houseNumber: String(i),
+        houseCode: 'RB-H' + i,
+        status: isOccupied ? 'Occupied' : 'Vacant',
+        familyName: '',
+        familyMembers: 0,
+        moveInDate: '',
+        email: '',
+        contactPrivate: '',
+        notes: '',
+        updatedAt: hoursAgo(12)
+      });
+    }
+    return list;
+  }
+
   global.Connecta.SEED_DATA = {
     schemaVersion: 1,
     community: {
@@ -125,6 +156,8 @@
     },
     buildings: SEED_BUILDINGS,
     flats: buildSeedFlats(),
+    rentalBuilding: SEED_RENTAL_BUILDING,
+    rentalHouses: buildSeedRentalHouses(),
     streets: [
       {
         id: 'str-temple-road',

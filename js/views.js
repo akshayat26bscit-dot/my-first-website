@@ -93,6 +93,7 @@
       '<div class="hero-actions">' +
       (canAdmin() ? '<button type="button" class="btn btn-accent" data-action="new-resident">' + UI.icon('plus') + ' Add Resident</button>' : '') +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="apartments">' + UI.icon('building') + ' Apartments (30 Flats)</button>' +
+      '<button type="button" class="btn btn-secondary" data-action="nav" data-view="rentals">' + UI.icon('key') + ' Rental Building (6)</button>' +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="residents">' + UI.icon('users') + ' Browse Directory</button>' +
       '<button type="button" class="btn btn-secondary" data-action="nav" data-view="emergency">' + UI.icon('shield') + ' Emergency Numbers</button>' +
       '</div>' +
@@ -1580,12 +1581,192 @@
     });
   }
 
+  /* ======================== RENTAL BUILDING (Prompt 9) ======================== */
+  function renderRentals() {
+    var summary = Store.getRentalSummary();
+    var houses = Store.getRentalHouses();
+
+    var houseTiles = houses.map(function (h) {
+      var occupied = h.status === 'Occupied';
+      var statusCls = occupied ? 'status-sold' : 'status-unsold';
+      var badgeCls = occupied ? 'badge-primary' : 'badge-neutral';
+      var occupantText = h.familyName
+        ? h.familyName
+        : occupied
+          ? 'Family details pending'
+          : 'Available / Vacant';
+      return (
+        '<button type="button" class="flat-tile ' + statusCls + '" data-action="view-rental" data-id="' + esc(h.id) + '">' +
+        '<div class="flat-tile-top">' +
+        '<span class="flat-code">' + esc(h.houseCode) + '</span>' +
+        '<span class="badge ' + badgeCls + '">' + esc(h.status) + '</span>' +
+        '</div>' +
+        '<div class="flat-meta">' + esc(h.buildingName) + ' · House ' + esc(h.houseNumber) + '</div>' +
+        '<div class="flat-owner">' + esc(occupantText) + '</div>' +
+        '</button>'
+      );
+    }).join('');
+
+    return (
+      '<div class="page-header">' +
+      '<div>' +
+      '<h1 class="page-title">Rental Building</h1>' +
+      '<p class="page-subtitle">Separate rental residential block with 6 houses — 3 occupied and 3 vacant.</p>' +
+      '</div>' +
+      '</div>' +
+
+      '<section class="kpi-grid" aria-label="Rental building summary">' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Total Rental Houses</span><span class="kpi-icon navy">' + UI.icon('home') + '</span></div><div class="kpi-value">' + summary.totalHouses + '</div><div class="kpi-meta">Houses 1 to 6</div></div>' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Occupied Houses</span><span class="kpi-icon sky">' + UI.icon('users') + '</span></div><div class="kpi-value">' + summary.occupiedCount + '</div><div class="kpi-meta">' + summary.familiesEntered + ' family record(s) entered</div></div>' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Vacant Houses</span><span class="kpi-icon blue">' + UI.icon('key') + '</span></div><div class="kpi-value">' + summary.vacantCount + '</div><div class="kpi-meta">Available for rental</div></div>' +
+      '<div class="kpi-card" style="cursor:default;"><div class="kpi-top"><span class="kpi-label">Fixed Location</span><span class="kpi-icon navy">' + UI.icon('lock') + '</span></div><div class="kpi-value" style="font-size:1.1rem;">Senjerimalai</div><div class="kpi-meta">Coimbatore · 641665</div></div>' +
+      '</section>' +
+
+      '<section class="building-card" aria-label="Rental Building Houses">' +
+      '<div class="building-head">' +
+      '<div class="building-title-wrap">' +
+      '<div class="building-code-badge">' + esc(summary.building.code) + '</div>' +
+      '<div>' +
+      '<h2 class="building-name">' + esc(summary.building.name) + '</h2>' +
+      '<div class="building-sub">' + esc(summary.building.description) + '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="badge-row">' +
+      '<span class="badge badge-info">' + summary.totalHouses + ' Houses</span>' +
+      '<span class="badge badge-primary">' + summary.occupiedCount + ' Occupied</span>' +
+      '<span class="badge badge-neutral">' + summary.vacantCount + ' Vacant</span>' +
+      '</div>' +
+      '</div>' +
+      '<div class="floor-group">' +
+      '<div class="floor-label">Rental Houses (RB-H1 to RB-H6)</div>' +
+      '<div class="rental-grid">' + houseTiles + '</div>' +
+      '</div>' +
+      '</section>'
+    );
+  }
+
+  function openRentalHouseModal(id) {
+    var h = Store.getRentalHouseById(id);
+    if (!h) return;
+    var loc = Store.getFixedLocation();
+    var familyLabel = h.familyName
+      ? h.familyName
+      : h.status === 'Occupied'
+        ? 'Pending administrator entry'
+        : '—';
+
+    var html =
+      '<div class="profile-grid">' +
+      profileItem('House Code', h.houseCode) +
+      profileItem('Building', h.buildingName) +
+      profileItem('House Number', 'House ' + h.houseNumber) +
+      profileItem('Status', h.status) +
+      profileItem('Location', loc.label, true) +
+      profileItem('Rented Family Name', familyLabel, true) +
+      (h.familyMembers ? profileItem('Family Members', String(h.familyMembers)) : '') +
+      (h.moveInDate ? profileItem('Move-in Date', h.moveInDate) : '') +
+      (h.email ? profileItem('Email', h.email, true) : '') +
+      (h.notes ? profileItem('Notes', h.notes, true) : '') +
+      '</div>' +
+      '<p style="margin:12px 0 0;font-size:0.72rem;color:var(--text-muted);">Privacy notice: Rental resident personal phone numbers are never displayed or callable in resident views.</p>' +
+      '<div class="form-footer">' +
+      (canAdmin()
+        ? '<button type="button" class="btn btn-primary" id="rental-edit-btn">' + UI.icon('edit') + ' Manage Family Record</button>'
+        : '') +
+      '<button type="button" class="btn btn-secondary" id="rental-close-btn">Close</button>' +
+      '</div>';
+
+    UI.openModal(h.buildingName + ' · ' + h.houseCode, html, function (body) {
+      var editBtn = body.querySelector('#rental-edit-btn');
+      if (editBtn) {
+        editBtn.addEventListener('click', function () {
+          UI.closeModal();
+          openRentalHouseEditForm(h.id);
+        });
+      }
+      body.querySelector('#rental-close-btn').addEventListener('click', UI.closeModal);
+    });
+  }
+
+  function openRentalHouseEditForm(id) {
+    if (!canAdmin()) {
+      UI.showToast('Administrator permission required to edit rental records.', 'error');
+      return;
+    }
+    var h = Store.getRentalHouseById(id);
+    if (!h) return;
+
+    var html =
+      '<form id="rental-edit-form" novalidate>' +
+      fixedLocationBanner() +
+      '<div class="form-grid form-grid-2">' +
+      fieldSelect('rnt-status', 'Occupancy Status', ['Occupied', 'Vacant'], h.status, true) +
+      fieldInput('rnt-movein', 'Move-in Date (Optional)', h.moveInDate || '', 'date', false, '') +
+      fieldInput('rnt-family', 'Rented Family / Primary Name', h.familyName || '', 'text', false, 'Enter real family name (blank if pending)', 'full') +
+      fieldInput('rnt-members', 'Family Members', h.familyMembers || 0, 'number', false, '0 to 20') +
+      fieldInput('rnt-email', 'Email (Optional)', h.email || '', 'email', false, 'Optional') +
+      fieldInput('rnt-private-phone', 'Private Admin Contact (Never shown publicly)', h.contactPrivate || '', 'tel', false, 'Stored privately for admin only', 'full') +
+      '<div class="form-field full">' +
+      '<label class="form-label" for="rnt-notes">Notes</label>' +
+      '<textarea id="rnt-notes" class="form-control" placeholder="Lease or family notes...">' + esc(h.notes || '') + '</textarea>' +
+      '</div>' +
+      '</div>' +
+      '<div class="form-footer">' +
+      '<button type="button" class="btn btn-secondary" data-form-cancel>Cancel</button>' +
+      '<button type="submit" class="btn btn-primary">Save Rental Record</button>' +
+      '</div>' +
+      '</form>';
+
+    UI.openModal('Manage ' + h.houseCode + ' (' + h.buildingName + ')', html, function (body) {
+      var form = body.querySelector('#rental-edit-form');
+      form.querySelector('#rnt-members').setAttribute('min', '0');
+      form.querySelector('#rnt-members').setAttribute('max', '20');
+      body.querySelector('[data-form-cancel]').addEventListener('click', UI.closeModal);
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        clearErrors(form);
+        var email = form.querySelector('#rnt-email').value.trim();
+        var privatePhone = form.querySelector('#rnt-private-phone').value.trim();
+        var membersVal = form.querySelector('#rnt-members').value;
+        var members = membersVal === '' ? 0 : parseInt(membersVal, 10);
+
+        var valid = true;
+        var eErr = UI.validateEmail(email);
+        if (eErr) { setError(form, 'rnt-email', eErr); valid = false; }
+        var pErr = UI.validatePhone(privatePhone, false);
+        if (pErr) { setError(form, 'rnt-private-phone', pErr); valid = false; }
+        if (isNaN(members) || members < 0 || members > 20) {
+          setError(form, 'rnt-members', 'Enter a number between 0 and 20.');
+          valid = false;
+        }
+        if (!valid) return;
+
+        var status = form.querySelector('#rnt-status').value;
+        var isOcc = status === 'Occupied';
+        Store.updateRentalHouse(h.id, {
+          status: status,
+          familyName: isOcc ? form.querySelector('#rnt-family').value.trim() : '',
+          familyMembers: isOcc ? members : 0,
+          moveInDate: isOcc ? form.querySelector('#rnt-movein').value : '',
+          email: isOcc ? email : '',
+          contactPrivate: isOcc ? privatePhone : '',
+          notes: form.querySelector('#rnt-notes').value.trim()
+        });
+        UI.closeModal();
+        UI.showToast('Updated ' + h.houseCode, 'success');
+      });
+    });
+  }
+
   global.Connecta.Views = {
     renderHome: renderHome,
     renderResidents: renderResidents,
     renderApartments: renderApartments,
+    renderRentals: renderRentals,
     openFlatModal: openFlatModal,
     openFlatEditForm: openFlatEditForm,
+    openRentalHouseModal: openRentalHouseModal,
+    openRentalHouseEditForm: openRentalHouseEditForm,
     renderStreets: renderStreets,
     renderServices: renderServices,
     renderEmergency: renderEmergency,

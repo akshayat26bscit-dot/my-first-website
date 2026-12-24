@@ -1931,3 +1931,21 @@ textarea.form-control {
   text-overflow: ellipsis;
   width: 100%;
 }
+
+.rental-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+@media (min-width: 560px) {
+  .rental-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .rental-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

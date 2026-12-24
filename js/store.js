@@ -90,6 +90,8 @@
         community: enforceFixedLocation(parsed.community),
         buildings: buildings,
         flats: flats,
+        rentalBuilding: parsed.rentalBuilding && typeof parsed.rentalBuilding === 'object' ? parsed.rentalBuilding : seed.rentalBuilding,
+        rentalHouses: Array.isArray(parsed.rentalHouses) && parsed.rentalHouses.length ? parsed.rentalHouses : seed.rentalHouses,
         streets: Array.isArray(parsed.streets) ? parsed.streets : seed.streets,
         residents: Array.isArray(parsed.residents) ? parsed.residents : seed.residents,
         services: Array.isArray(parsed.services) ? parsed.services : seed.services,
@@ -141,7 +143,7 @@
   }
 
   function getCollection(key) {
-    if (!['residents', 'services', 'emergency', 'streets', 'buildings', 'flats'].includes(key)) {
+    if (!['residents', 'services', 'emergency', 'streets', 'buildings', 'flats', 'rentalHouses'].includes(key)) {
       throw new Error('Unknown collection: ' + key);
     }
     return state[key];
@@ -260,6 +262,51 @@
       };
     },
 
+    getRentalBuilding: function () {
+      return clone(state.rentalBuilding || global.Connecta.SEED_DATA.rentalBuilding);
+    },
+
+    getRentalHouses: function () {
+      return clone(state.rentalHouses || []);
+    },
+
+    getRentalHouseById: function (id) {
+      var found = (state.rentalHouses || []).find(function (h) { return h.id === id; });
+      return found ? clone(found) : null;
+    },
+
+    updateRentalHouse: function (id, patch) {
+      var list = state.rentalHouses || [];
+      var idx = list.findIndex(function (h) { return h.id === id; });
+      if (idx === -1) return null;
+      var cur = list[idx];
+      var updated = Object.assign({}, cur, clone(patch), {
+        id: cur.id,
+        buildingId: cur.buildingId,
+        buildingName: cur.buildingName,
+        houseNumber: cur.houseNumber,
+        houseCode: cur.houseCode,
+        updatedAt: new Date().toISOString()
+      });
+      list[idx] = updated;
+      persist();
+      return clone(updated);
+    },
+
+    getRentalSummary: function () {
+      var houses = state.rentalHouses || [];
+      var occupiedCount = houses.filter(function (h) { return h.status === 'Occupied'; }).length;
+      var vacantCount = houses.filter(function (h) { return h.status === 'Vacant'; }).length;
+      var familiesEntered = houses.filter(function (h) { return h.status === 'Occupied' && h.familyName; }).length;
+      return {
+        building: Store.getRentalBuilding(),
+        totalHouses: houses.length,
+        occupiedCount: occupiedCount,
+        vacantCount: vacantCount,
+        familiesEntered: familiesEntered
+      };
+    },
+
     getStats: function () {
       var committeeRoles = ['President', 'Secretary', 'Treasurer', 'Ward Representative', 'Street Coordinator'];
       var committeeCount = state.residents.filter(function (r) {
@@ -283,6 +330,8 @@
         committeeCount: committeeCount,
         buildingsCount: (state.buildings || []).length,
         flatsCount: (state.flats || []).length,
+        rentalHousesCount: (state.rentalHouses || []).length,
+        rentalOccupiedCount: (state.rentalHouses || []).filter(function (h) { return h.status === 'Occupied'; }).length,
         streetsCount: state.streets.length,
         servicesCount: state.services.length,
         emergencyCount: state.emergency.length
@@ -653,6 +702,8 @@
         community: enforceFixedLocation(parsed.community),
         buildings: Array.isArray(parsed.buildings) && parsed.buildings.length ? parsed.buildings : state.buildings,
         flats: Array.isArray(parsed.flats) && parsed.flats.length ? parsed.flats : state.flats,
+        rentalBuilding: parsed.rentalBuilding && typeof parsed.rentalBuilding === 'object' ? parsed.rentalBuilding : state.rentalBuilding,
+        rentalHouses: Array.isArray(parsed.rentalHouses) && parsed.rentalHouses.length ? parsed.rentalHouses : state.rentalHouses,
         streets: Array.isArray(parsed.streets) ? sanitizeList(parsed.streets, 'str') : state.streets,
         residents: Array.isArray(parsed.residents) ? sanitizeList(parsed.residents, 'res') : state.residents,
         services: Array.isArray(parsed.services) ? sanitizeList(parsed.services, 'srv') : state.services,
