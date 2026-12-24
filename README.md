@@ -13,7 +13,7 @@ Connecta is a mobile-friendly residential community management application built
 3. Enable residents to call **only Administrator-verified service providers** across 7 core categories (36 profiles).
 4. Provide a transparent end-to-end **Issue Portal & Complaint Tracking** workflow with unique Complaint IDs and live notifications.
 5. Keep residents informed with **Community Announcements** and one-tap **Emergency Help (`112`, `108`, `101`, `100`)**.
-6. Provide a **secure shared SQLite database backend** for multi-device synchronization plus a **signed Android APK** installable directly over local Wi-Fi.
+6. Provide a **secure shared SQLite database backend** for multi-device synchronization.
 
 ---
 
@@ -36,7 +36,7 @@ Connecta is a mobile-friendly residential community management application built
 | **Emergency Help** | Direct one-tap access to **India's `112`**, **Ambulance (`108`)**, **Fire (`101`)**, and **Police (`100`)**, plus one-tap Senjerimalai address copying. |
 | **Community Announcements** | Water interruptions, electricity updates, cleaning schedules, maintenance notices, meetings, and other alerts with pinning, demo tags, and broadcast notifications. |
 | **Onboarding & Support** | Auto-showing 6-step **First-Time Tutorial** (`Skip` / `Get Started`) and permanent **How It Works & Support** guide with FAQ and tutorial replay. |
-| **Shared Backend & APK** | Python + SQLite shared backend (`server/app.py`) with server-side RBAC, plus signed Android APK (`Connecta.apk`) served directly over port `8080`. |
+| **Shared Backend** | Python + SQLite shared backend (`server/app.py`) with server-side RBAC. |
 
 ---
 
@@ -52,7 +52,7 @@ Connecta is a mobile-friendly residential community management application built
 
 - **Frontend**: HTML5, CSS3 (design tokens, Grid/Flexbox, responsive gradients), Vanilla JavaScript (zero build step, works offline via `localStorage` and syncs online via REST API).
 - **Backend & Shared Database**: Python 3.13 standard library (`ThreadingHTTPServer`, `sqlite3`, `hashlib.pbkdf2_hmac`, `hmac.compare_digest`, `secrets`) — zero external `pip` dependencies.
-- **Android Packaging**: Native Android WebView project (`android/`, `compileSdk 34`, `minSdk 24`, Gradle `8.2.1`, OpenJDK `17`, v1/v2 signed release APK).
+- **Android Packaging**: Native Android WebView project (`android/`, `compileSdk 34`, `minSdk 24`, Gradle `8.2.1`, OpenJDK `17`).
 - **Verification**: Python static auditor + Node.js runtime test suite (32/32 tests) + Python HTTP/SQLite backend integration test suite.
 
 ---
@@ -63,11 +63,11 @@ Connecta is a mobile-friendly residential community management application built
 flowchart LR
   subgraph Clients
     W["Desktop / Mobile Browser"]
-    A["Android App (Connecta.apk)"]
+    A["Android App"]
   end
 
-  subgraph Server["server/app.py (Port 8080)"]
-    S["Static Web & /Connecta.apk"]
+  subgraph Server["server/app.py"]
+    S["Static Web"]
     API["REST API + Server RBAC"]
     AUTH["PBKDF2-SHA-256 + Sessions"]
   end
@@ -110,29 +110,6 @@ flowchart LR
 │   ├── views.js        # All page renderers, forms, tutorial & How It Works guide
 │   └── app.js          # Hash router, event delegation, polling sync & live badges
 ├── server/
-│   └── app.py          # Shared SQLite backend + static web + /Connecta.apk download server
-├── android/            # Native Android WebView project (signed APK build)
-└── Connecta.apk        # Signed Android release APK (generated locally)
+│   └── app.py          # Shared SQLite backend & static web server
+└── android/            # Native Android WebView project
 ```
-
----
-
-## Running the Shared Backend & APK Download Server
-
-```powershell
-python server\app.py
-```
-
-### Direct Links (Port `8080`)
-
-- **Web App (This Laptop)**: http://localhost:8080
-- **Direct APK Download (This Laptop)**: http://localhost:8080/Connecta.apk
-- **Web App (Same Wi-Fi Mobile)**: `http://<YOUR_LOCAL_IP>:8080`
-- **Direct APK Download (Same Wi-Fi Mobile)**: `http://<YOUR_LOCAL_IP>:8080/Connecta.apk`
-
-> **Demo Accounts (local testing only — rotate passwords before production use):**
-> - Admin: `admin@senjerimalai.local` / `Admin@2026`
-> - Owner / Coordinator: `coordinator@senjerimalai.local` / `Coord@2026`
-> - Resident: `resident@senjerimalai.local` / `Resident@2026`
->
-> **Important Security Note**: Keep `*.jks`, `*.keystore`, and `server/*.db` out of Git (already excluded in `.gitignore`). For internet-facing deployment, place `server/app.py` behind HTTPS/TLS (e.g., Nginx/Caddy reverse proxy).
